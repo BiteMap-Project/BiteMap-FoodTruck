@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ErrorState, LoadingState, SuccessNotice } from "../../components/StatusViews";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { OperatorAccount } from "../../services/auth";
 import { listOwnedVendors, listMenu, saveVendor, createMenuItem, editMenuItem, changeAvailability, uploadMenuImage, WorkspaceError, type Vendor, type MenuItem, type Page, type Availability } from "../../services/operatorWorkspace";
@@ -160,15 +161,15 @@ function VendorWorkspace({ vendor, tab, onSaved, orderRevision }: { vendor: Vend
   const unavailable = busy || blocked;
   return <>
     {tab !== "Schedule" && tab !== "Orders" && <section className="od-hero"><div className="od-hero-copy"><span className="od-label">YOUR TRUCK</span><h2>{vendor.name}</h2><p>{vendor.category} · {vendor.location}</p><div className="od-hero-bottom"><Link className="od-button od-button-secondary" to={`/trucks/${vendor.id}`} state={previewState({ from: "workspace", vendorId: vendor.id, tab })}>View customer menu →</Link></div></div></section>}
-    {message && <p role="status" className="ow-message">{message}</p>}{error && <p role="alert" className="ow-error">{error}</p>}
+    {message && <SuccessNotice message={message} />}{error && <ErrorState message={error} />}
     {tab === "Overview" && <section className="ow-panel"><h2>Your workspace is connected</h2><p>Use Menu to add items, edit prices and change availability. Use Truck Details to update this truck’s public profile. Use Schedule to publish, edit and cancel planned stops. Use Orders to review customer orders and manage preparation.</p><p>Revenue and opening-hours controls are not available yet.</p></section>}
     {tab === "Reviews" && <ReviewsSection vendorId={vendor.id} owner />}
     {tab === "Schedule" && <SchedulePanel key={vendor.id} vendorId={vendor.id} />}
     {tab === "Orders" && <OrdersPanel key={vendor.id} vendorId={vendor.id} notificationRevision={orderRevision} />}
     {tab === "Truck Details" && <section className="ow-panel"><h2>Truck details</h2><VendorForm key={`${vendor.id}-${vendor.name}-${vendor.category}-${vendor.location}`} initial={vendor} busy={busy} disabled={blocked} onSave={input => mutate(() => saveVendor(input, vendor.id), result => onSaved(result as Vendor))} />{blocked && <p>Refresh trucks to reload your access before retrying.</p>}</section>}
     {tab === "Menu" && <section className="ow-panel ow-menu-panel"><div className="ow-menu-heading"><div><span className="ow-menu-eyebrow">YOUR MENU</span><h2>Menu items</h2><p>Choose what customers can order from your current menu.</p></div><div className="ow-menu-heading-actions"><button className="od-button od-button-primary" disabled={unavailable || menu.kind !== "ready"} onClick={() => setEditor("new")}>Add menu item</button><button disabled={busy} className="od-button od-button-secondary" onClick={() => reload()}>Reload menu</button></div></div>
-      {menu.kind === "loading" && <p role="status">Loading menu…</p>}
-      {menu.kind === "error" && <p role="alert">{errorText(menu.error)}</p>}
+      {menu.kind === "loading" && <LoadingState label="Loading menu…" />}
+      {menu.kind === "error" && <ErrorState message="We couldn’t load the menu." onRetry={busy ? undefined : () => reload()} />}
       {menu.kind === "ready" && <>
         <p className="ow-menu-count">{menu.data.totalElements} menu {menu.data.totalElements === 1 ? "item" : "items"}</p>
         {editor !== null && <section className="ow-editor"><h3>{editor === "new" ? "New item" : `Edit ${editor.name}`}</h3><ItemForm key={editor === "new" ? "new" : `${editor.id}-${editor.version}`} initial={editor === "new" ? undefined : editor} busy={busy} disabled={blocked} onSave={(input, status, imageFile) => mutate(async () => {

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { EmptyState, ErrorState, LoadingState } from "../../components/StatusViews";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AuthApiError } from "../../services/auth";
 import { getOwnerOrder, listOwnerOrders, updateOrderEstimate, updateOwnerOrder, verifyOrderPickup, type OrderStatus, type OwnerOrder, type OwnerOrderSummary } from "../../services/operatorOrders";
@@ -84,13 +85,13 @@ export default function OrdersPanel({ vendorId, notificationRevision=0 }: { vend
     </div>
     <label className="ow-order-filter">Order status<select value={filter} disabled={busy} onChange={event => changeFilter(event.target.value)}><option value="">All statuses</option>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
     {(filter === 'COMPLETED' || filter === 'CANCELLED') && <p className="ow-order-help">History: use Order status to switch between completed and cancelled orders.</p>}
-    {loading && <p role="status">Refreshing orders…</p>}
-    {error && <p role="alert" className="ow-error">{error}</p>}
+    {loading && !data && <LoadingState label="Refreshing orders…" />}
+    {error && !loading && <ErrorState message="We couldn’t load orders." onRetry={busy ? undefined : refresh} />}
     <div className={`ow-order-layout${selected !== null ? ' has-selection' : ''}`}>
       <div className="ow-order-queue" ref={queue} aria-label="Order queue">
         {data && <>
           <p>{data.totalElements} matching orders</p>
-          {!data.items.length && <p>No orders match this filter.</p>}
+          {!data.items.length && <EmptyState title="No orders match this filter." hint="Choose another order view or check again when new orders arrive." />}
           <ul className="ow-order-list">{data.items.map(order => <li key={order.id}>
             <div className="ow-order-row-heading"><strong>Order #{order.id}</strong><span className={`ow-order-status ow-order-${order.status.toLowerCase()}`}>{labels[order.status]}</span></div>
             <p><time dateTime={order.createdAt}>{date(order.createdAt)}</time></p>

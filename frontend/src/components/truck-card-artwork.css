@@ -1,0 +1,31 @@
+.discovery .truck-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.discovery .truck-card .card-head {
+  width: 100%;
+}
+
+.discovery .truck-card h2,
+.discovery .truck-card .card-line {
+  overflow-wrap: anywhere;
+}
+
+.truck-card-artwork {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 72px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: #f9e7d8;
+  color: #713719;
+}
+
+.truck-card-artwork svg {
+  width: 34px;
+  height: 34px;
+}

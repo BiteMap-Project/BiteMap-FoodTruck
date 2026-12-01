@@ -441,7 +441,7 @@ test("real customer checkout, lost response retry, owner processing, tracking an
     await auditOrderingPage(customerPage);
     await keyboardActivate(customerPage, customerPage.getByRole("button", { name: "Add to cart: Campus Taco" }));
     await expect(customerPage.getByRole('button', {name:'Remove Campus Taco from cart'})).toBeFocused();
-    await customerPage.getByRole("link", { name: "My cart", exact: true }).click();
+    await customerPage.getByRole("link", { name: /^My cart,/, exact: false }).click();
     await customerPage.getByLabel("Quantity for Campus Taco").selectOption("2");
     await expect(customerPage.getByText("18111 Nordhoff St", { exact: true })).toBeVisible();
     await auditOrderingPage(customerPage);
@@ -523,7 +523,7 @@ test("real customer checkout, lost response retry, owner processing, tracking an
     const pausedCart = await customer.newPage();
     await pausedCart.goto(`/trucks/${vendor.id}`);
     await pausedCart.getByRole("button", { name: "Add to cart: Campus Taco" }).click();
-    await pausedCart.getByRole("link", { name: "My cart", exact: true }).click();
+    await pausedCart.getByRole("link", { name: /^My cart,/, exact: false }).click();
     await expect(pausedCart.getByText("Temporarily not accepting orders.", {exact: true})).toBeVisible();
     await expect(pausedCart.getByRole("button", {name:"Place pickup order"})).toBeDisabled();
     await ownerPage.getByRole("button", { name: `View order #${savedId}`, exact: true }).click();
@@ -671,8 +671,11 @@ test("customer order privacy survives account switching and logout in a second t
       await ordersTab.goto(path);
       await expect(ordersTab.getByText(/Privacy fixture truck/)).toBeVisible();
       await sessionTab.goto("/trucks");
+      await sessionTab.getByRole("button", { name: "Menu", exact: true }).click();
       await sessionTab.getByRole("button", { name: "Sign out", exact: true }).click();
-      await expect(sessionTab.getByRole("link", { name: "Customer sign in", exact: true })).toBeVisible();
+      await expect(sessionTab.getByRole("dialog")).toBeHidden();
+      await sessionTab.getByRole("button", { name: "Menu", exact: true }).click();
+      await expect(sessionTab.getByRole("link", { name: "Customer log in", exact: true })).toBeVisible();
       await login(sessionTab, emailB);
       await ordersTab.bringToFront();
       // Explicit focus also makes this deterministic in headless Chromium.
@@ -686,15 +689,21 @@ test("customer order privacy survives account switching and logout in a second t
       await ordersTab.screenshot({ path: testInfo.outputPath(path === "/orders" ? "switched-order-history.png" : "switched-completed-order.png"), fullPage: true });
 
       await sessionTab.goto("/trucks");
+      await sessionTab.getByRole("button", { name: "Menu", exact: true }).click();
       await sessionTab.getByRole("button", { name: "Sign out", exact: true }).click();
-      await expect(sessionTab.getByRole("link", { name: "Customer sign in", exact: true })).toBeVisible();
+      await expect(sessionTab.getByRole("dialog")).toBeHidden();
+      await sessionTab.getByRole("button", { name: "Menu", exact: true }).click();
+      await expect(sessionTab.getByRole("link", { name: "Customer log in", exact: true })).toBeVisible();
       await login(sessionTab, emailA);
     }
     await ordersTab.goto(`/orders/${orderId}/confirmation`);
     await expect(ordersTab.getByText("Your order has been collected.")).toBeVisible();
     await sessionTab.goto("/trucks");
-    await sessionTab.getByRole("button", { name: "Sign out", exact: true }).click();
-    await expect(sessionTab.getByRole("link", { name: "Customer sign in", exact: true })).toBeVisible();
+    await sessionTab.getByRole("button", { name: "Menu", exact: true }).click();
+      await sessionTab.getByRole("button", { name: "Sign out", exact: true }).click();
+      await expect(sessionTab.getByRole("dialog")).toBeHidden();
+      await sessionTab.getByRole("button", { name: "Menu", exact: true }).click();
+    await expect(sessionTab.getByRole("link", { name: "Customer log in", exact: true })).toBeVisible();
     await ordersTab.bringToFront();
     await ordersTab.evaluate(() => window.dispatchEvent(new Event("focus")));
     await expect(ordersTab).toHaveURL(/\/customer\/login$/);
@@ -715,7 +724,7 @@ test("negative fixture IDs work; sold-out items and inactive pickup stops fail c
   await login(page, email);
   await page.goto("/trucks/-900001");
   await page.getByRole("button", { name: "Add to cart: Fixture Taco" }).click();
-  await page.getByRole("link", { name: "My cart", exact: true }).click();
+  await page.getByRole("link", { name: /^My cart,/, exact: false }).click();
   await expect(page.getByRole("button", { name: "Place pickup order" })).toBeEnabled();
   sql("UPDATE vendor_menu_items SET availability_status='SOLD_OUT' WHERE id=-900001;");
   await page.getByRole("button", { name: "Place pickup order" }).click();

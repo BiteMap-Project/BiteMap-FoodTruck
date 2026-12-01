@@ -212,5 +212,5 @@ it("clears saved trucks when the customer signs out", async () => {
   });
   fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Save Taco Truck" })).toHaveAttribute("aria-pressed", "false"));
-  expect(await screen.findByRole("link", { name: /Customer sign in/ })).toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: /Customer log in/ })).toBeInTheDocument();
 });

@@ -169,7 +169,7 @@ it("opens the map at home and keeps its filters and pagination tied to the stop 
     .mockResolvedValue(ok({ ...data, totalElements: 1, totalPages: 1 }));
   vi.stubGlobal("fetch", fetchMock);
   render(<MemoryRouter><AuthProvider><DiscoverPage /></AuthProvider></MemoryRouter>);
-  expect(screen.getByRole("button", { name: "Map" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("heading", { name: "Find your pickup spot" })).toBeInTheDocument();
   await screen.findByRole("button", { name: "Taco Mobile at CSUN" });
   expect(fetchMock.mock.calls[0][0]).toContain("/api/vendor-stops?");
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -180,7 +180,6 @@ it("opens the map at home and keeps its filters and pagination tied to the stop 
   expect(fetchMock.mock.calls[2][0]).toContain("q=taco&page=0");
   const results = screen.getByRole("region", { name: "Schedule results" });
   expect(within(results).getByRole("link", { name: "View Profile & Menu" })).toHaveAttribute("href", "/trucks/2");
-  fireEvent.click(screen.getByRole("button", { name: "Schedule & nearby" }));
-  await waitFor(() => expect(screen.queryByRole("region", { name: "Truck stop map" })).not.toBeInTheDocument());
+  expect(screen.getByRole("region", { name: "Truck stop map" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "View Profile & Menu" })).toBeInTheDocument();
 });

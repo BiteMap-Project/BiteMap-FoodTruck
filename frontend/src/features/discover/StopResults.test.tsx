@@ -90,8 +90,7 @@ it("skips hidden polling and refreshes immediately on returning to the tab", asy
 
 async function openSchedule() {
   rtlRender(<MemoryRouter><AuthProvider><DiscoverPage /></AuthProvider></MemoryRouter>);
-  await tick(); // initial "All trucks" request
-  fireEvent.click(screen.getByRole("button", { name: "Schedule & nearby" }));
+  fireEvent.click(screen.getByRole("button", { name: "Filters" }));
   await tick();
 }
 
@@ -108,7 +107,7 @@ it("switches to scheduled stops and shows venue, local hours, status and profile
   await openSchedule();
   expect(lastUrl().pathname).toBe("/api/vendor-stops");
   expect(lastUrl().searchParams.has("from")).toBe(false); // server default: next 7 days
-  expect(screen.getByRole("button", { name: "Schedule & nearby" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("heading", { name: "Find your pickup spot" })).toBeInTheDocument();
   expect(screen.getByText("1 stop found")).toBeInTheDocument();
   expect(screen.getByText("CSUN Oviatt Lawn")).toBeInTheDocument();
   expect(screen.getByText("Mon, Sep 28, 11:00 AM – 2:00 PM PDT")).toBeInTheDocument();

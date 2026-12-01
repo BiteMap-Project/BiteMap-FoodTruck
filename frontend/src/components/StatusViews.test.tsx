@@ -55,9 +55,9 @@ it("lets the user clear a search that found nothing", async () => {
   render(<MemoryRouter initialEntries={["/trucks"]}><AuthProvider><App /></AuthProvider></MemoryRouter>);
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });
   await act(async () => { await vi.advanceTimersByTimeAsync(300); });
-  expect(screen.getByText("Nothing matched “zzz”.")).toBeInTheDocument();
+  expect(screen.getByText("No trucks match these filters.")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
   expect(screen.getByRole("searchbox")).toHaveValue("");
   await act(async () => { await vi.advanceTimersByTimeAsync(300); });
-  expect(screen.getByText("No trucks available yet.")).toBeInTheDocument();
+  expect(screen.getByText("No trucks are scheduled in the next 7 days.")).toBeInTheDocument();
 });

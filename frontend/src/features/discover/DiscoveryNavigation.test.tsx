@@ -28,6 +28,7 @@ function setup(url: string) {
     <Route path="/" element={<DiscoverPage />} />
     <Route path="/trucks/:id" element={<h1>Truck detail</h1>} />
   </Routes></AuthProvider></MemoryRouter>);
+  fireEvent.click(screen.getByRole("button", { name: "Filters" }));
   return fetchMock;
 }
 
@@ -40,11 +41,13 @@ it("restores filters after opening a truck and navigating back and forward", asy
   fireEvent.click(screen.getByRole("link", { name: "View Profile & Menu" }));
   expect(screen.getByRole("heading", { name: "Truck detail" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Browser back" }));
+  if (screen.getByRole("button", { name: "Filters" }).getAttribute("aria-expanded") !== "true") fireEvent.click(screen.getByRole("button", { name: "Filters" }));
   expect(screen.getByRole("button", { name: "Open now" })).toHaveAttribute("aria-pressed", "true");
   await screen.findByText("41 stops found");
   fireEvent.click(screen.getByRole("button", { name: "Browser back" }));
   expect(screen.getByRole("button", { name: "Next 7 days" })).toHaveAttribute("aria-pressed", "true");
   fireEvent.click(screen.getByRole("button", { name: "Browser forward" }));
+  if (screen.getByRole("button", { name: "Filters" }).getAttribute("aria-expanded") !== "true") fireEvent.click(screen.getByRole("button", { name: "Filters" }));
   expect(screen.getByRole("button", { name: "Open now" })).toHaveAttribute("aria-pressed", "true");
 });
 
@@ -55,7 +58,7 @@ it("hydrates a direct URL, preserves map/list filters, and resets pagination on 
   expect(screen.getByLabelText("Cuisine")).toHaveValue("Tacos");
   expect(screen.getByLabelText("From")).toHaveValue("2090-06-10");
   expect(String(fetchMock.mock.calls[0]?.[0])).toContain("page=2");
-  fireEvent.click(screen.getByRole("button", { name: /^Map$/ }));
+  expect(screen.queryByRole("button", { name: "Schedule & nearby" })).not.toBeInTheDocument();
   expect(screen.getByLabelText("Current URL")).toHaveTextContent("page=2");
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "soup" } });
   await waitFor(() => expect(screen.getByLabelText("Current URL")).toHaveTextContent("q=soup"));

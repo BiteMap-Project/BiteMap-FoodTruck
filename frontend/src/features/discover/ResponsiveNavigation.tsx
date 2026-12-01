@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../../auth/authState";
 
@@ -28,16 +28,7 @@ export default function ResponsiveNavigation({ children }: { children: ReactNode
     }
   }, [open]);
 
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
-    const desktop = window.matchMedia("(min-width: 1001px)");
-    const closeOnDesktop = () => { if (desktop.matches) setOpenedFor(null); };
-    desktop.addEventListener("change", closeOnDesktop);
-    return () => desktop.removeEventListener("change", closeOnDesktop);
-  }, []);
-
   return <>
-    <div className="discover-desktop-navigation">{children}</div>
     <button ref={trigger} className="discover-mobile-menu-button" type="button"
       aria-haspopup="dialog" aria-expanded={open} aria-controls="discover-mobile-menu"
       onClick={() => setOpen(true)}>

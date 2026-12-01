@@ -1,0 +1,88 @@
+.discovery.customer-layout { display:block; }
+.discovery.customer-layout .discover-sidebar { position:relative; top:auto; width:100%; height:auto; min-height:72px; padding:12px clamp(16px,3vw,48px); display:flex; flex-direction:row; align-items:center; gap:16px; background: #f9e7d8; border:0; box-sizing:border-box; }
+.discovery.customer-layout .discover-brand { color:white; font-size:30px; margin:0; }
+.discovery.customer-layout .customer-cart-shortcut { display:flex; align-self:center; margin-left:auto; color:white; text-decoration:none; }
+.discovery.customer-layout .discover-mobile-menu-button { display:inline-flex; margin:0; background:transparent; border:1px solid #ffffff80; color:white; }
+.discovery.customer-layout .discover-mobile-drawer { display:none; }
+.discovery.customer-layout .discover-mobile-drawer[open] { display:block; }
+.discovery.customer-layout .discover-mobile-drawer .discover-owner-link { display:flex; padding:18px 0; }
+.discovery .simple-map-page { max-width:1600px; margin:auto; padding:24px clamp(16px,3vw,48px) 48px; }
+.discovery .simple-map-page h1 { margin:0 0 20px; font:600 clamp(28px,3vw,42px)/1.15 Georgia,serif; color:#203e30; }
+.discovery .simple-results { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr); gap:16px 24px; align-items:start; }
+.discovery .simple-schedule-state, .discovery .simple-results .truck-map-layout { display:contents; }
+.discovery .simple-search-controls { grid-column:2; grid-row:1; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:start; }
+.discovery .simple-search-controls .search-field { min-width:0; }
+.discovery .simple-search-controls input[type="search"] { height:48px; padding-right:38px; font-size:15px; }
+.discovery .simple-search-controls .search-field > button { position:absolute; right:0; top:0; min-width:38px; min-height:48px; }
+.discovery .simple-filter-panel { display:contents; }
+.discovery .simple-filter-toggle { cursor:pointer; padding:12px 16px; min-height:48px; box-sizing:border-box; border:1px solid #d5dece; background:#e5ebdf; border-radius:10px; font-weight:700; color:#203e30; }
+.discovery .simple-filter-panel > form[hidden] { display:none; }
+.discovery .simple-filter-panel .filters { grid-column:1 / -1; display:flex; flex-direction:column; gap:16px; margin:0; padding:16px; width:100%; box-sizing:border-box; }
+.discovery .simple-filter-panel .filter { min-width:0; width:100%; }
+.discovery .simple-filter-panel .segmented { flex-wrap:wrap; }
+.discovery .simple-filter-panel .segmented button { flex:1 1 auto; min-height:44px; }
+.discovery .simple-results .truck-map-panel { grid-column:1; grid-row:1 / span 8; position:sticky; top:16px; margin:0; }
+.discovery .simple-results .truck-map-canvas { height:min(68vh,720px); min-height:400px; }
+.discovery .simple-results .truck-map-results { grid-column:2; grid-row:4; display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+.discovery .simple-results .results-count { grid-column:2; grid-row:3; margin:0; }
+.discovery .simple-results .stop-freshness { grid-column:2; grid-row:2; margin:0; }
+.discovery .simple-results .pager { grid-column:2; grid-row:5; }
+.discovery .simple-schedule-state > :not(.truck-map-layout):not(.results-count):not(.stop-freshness):not(.pager) { grid-column:2; }
+.discovery .simple-results .card { padding:18px; }
+.discovery .simple-results .card h2 { font-size:25px; }
+.discovery .simple-results .card-line { margin:10px 0; font-size:14px; }
+.discovery .simple-results .card-link { display:flex; justify-content:center; padding:10px 16px; margin-top:12px; background:#ad431e; border-radius:24px; color:white; min-height:44px; box-sizing:border-box; }
+.discovery .simple-results .chip { margin:6px 0; }
+.discovery .simple-results .truck-availability { margin-bottom:6px; }
+.discovery .simple-map-page :is(summary,button,a,input,select):focus-visible { outline:3px solid #ad431e; outline-offset:3px; }
+@media(max-width:800px) {
+.discovery .simple-results { grid-template-columns:minmax(0,1fr); gap:14px; }
+.discovery .simple-search-controls { grid-column:1; grid-row:1; }
+.discovery .simple-results .truck-map-panel { grid-column:1; grid-row:2; position:relative; top:auto; }
+.discovery .simple-results .stop-freshness { grid-column:1; grid-row:3; }
+.discovery .simple-results .results-count { grid-column:1; grid-row:4; }
+.discovery .simple-results .truck-map-results { grid-column:1; grid-row:5; }
+.discovery .simple-results .pager { grid-column:1; grid-row:6; }
+.discovery .simple-schedule-state > :not(.truck-map-layout):not(.results-count):not(.stop-freshness):not(.pager) { grid-column:1; }
+.discovery .simple-results .truck-map-canvas { height:280px; min-height:240px; }
+.discovery .simple-results .truck-map-heading h3 { font-size:20px; }
+.discovery.customer-layout .discover-brand { font-size:24px; }
+}
+@media(max-width:380px) {
+.discovery.customer-layout .discover-sidebar { gap:8px; padding-inline:12px; }
+.discovery.customer-layout .discover-brand { font-size:21px; gap:4px; }
+.discovery.customer-layout .discover-brand-mark { width:30px; height:34px; }
+}
+.discovery.customer-layout .discover-mobile-menu-button { align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 14px; border-radius:10px; font:inherit; cursor:pointer; }
+/* Keep cards scannable instead of inheriting roomy page-level paragraph styles. */
+.discovery .simple-results .card { gap:6px; }
+.discovery .simple-results .card > p { margin:0; }
+.discovery .simple-results .card .review-badge { margin:0; padding:0; background:transparent; }
+.discovery .simple-results .card .review-badge a { padding:0; }
+.discovery .simple-results .card .truck-availability { margin:0; }
+.discovery .simple-results .card .stop-map-actions { margin-top:4px; }
+.discovery .simple-results .truck-map-note { padding:6px 14px; font-size:12px; }
+
+.discovery .simple-search-controls .simple-filter-panel > form[hidden] { display:none; }
+.discovery .simple-filter-toggle { font:inherit; font-weight:700; }
+
+.discovery.customer-layout .discover-sidebar > :is(a, button):focus-visible { outline:3px solid #fff; outline-offset:3px; }
+.discovery.customer-layout .discover-brand .discover-dot { color:#ffe1c5; }
+
+.discovery.customer-layout .discover-brand,
+.discovery.customer-layout .customer-cart-shortcut,
+.discovery.customer-layout .discover-mobile-menu-button {
+  color: #70371f;
+}
+
+.discovery.customer-layout .discover-mobile-menu-button {
+  border-color: #d8ae91;
+}
+
+.discovery.customer-layout .discover-brand .discover-dot {
+  color: #b64923;
+}
+
+.discovery.customer-layout .discover-sidebar > :is(a, button):focus-visible {
+  outline-color: #b64923;
+}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LoadingState, SuccessNotice } from "../../components/StatusViews";
 import { useNavigate } from "react-router-dom";
 import { cancelStop, createRepeatingStops, createStop, editStop, listStops, type ManagedStop } from "../../services/operatorSchedules";
 import { WorkspaceError, type Page } from "../../services/operatorWorkspace";
@@ -66,9 +67,9 @@ export default function SchedulePanel({ vendorId }: { vendorId: number }) {
       <button className="od-button od-button-secondary" disabled={busy || editor !== null || confirm !== null} aria-expanded={locationsOpen} onClick={() => setLocationsOpen(open => !open)}>Saved locations</button></div>
     {locationsOpen && <SavedLocations />}
     <p>Planned locations, not live GPS. Times are shown in each stop’s time zone. Cancelled and completed stops remain in your history.</p>
-    {message && <p role="status" className="ow-message">{message}</p>}
+    {message && <SuccessNotice message={message} />}
     <ActionError className="ow-error" message={error ? error + (blocked ? " Reload before making another change." : "") : ""} />
-    {!data && !error && <p role="status">Loading schedule…</p>}
+    {!data && !error && <LoadingState label="Loading schedule…" />}
     {editor !== null && (
       <section className="ow-editor">
         <h3>

@@ -1,32 +1,45 @@
 import { test, expect } from "@playwright/test";
 import { auditOrderingPage } from './accessibility.js';
 
-test("mobile discovery puts search before promotional copy without changing desktop", async ({ page }) => {
+test("unified discovery keeps compact search, cart and menu usable at every width", async ({ page }) => {
   await page.route("**/api/**", route => route.fulfill({
     status: new URL(route.request().url()).pathname === "/api/auth/me" ? 401 : 200,
-    contentType: "application/json",
-    body: JSON.stringify({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }),
+    contentType: "application/json", body: JSON.stringify({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }),
   }));
-  await page.goto("/");
-  const intro = page.locator(".discover-intro");
-  const heading = page.locator(".discover-browse > .discover-results-heading");
-  const search = page.getByRole("searchbox", { name: "Search trucks, food, or location" });
-  for (const width of [375, 600]) {
-    await page.setViewportSize({ width, height: 844 });
-    await expect(search).toBeVisible();
-    for (const element of [intro, heading]) {
-      await expect(element).toHaveCSS("clip-path", "inset(50%)");
-      expect((await element.boundingBox())!.height).toBe(1);
-    }
-    expect(await search.evaluate(element => element.getBoundingClientRect().top)).toBeLessThan(180);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  }
-  for (const width of [768, 1440]) {
+  await page.goto("/trucks?q=taco");
+  await expect(page).toHaveURL(/\/\?q=taco$/);
+  for (const width of [375, 600, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(intro).toHaveCSS("clip-path", "none");
-    await expect(heading).toHaveCSS("clip-path", "none");
-    expect((await intro.boundingBox())!.height).toBeGreaterThan(1);
+    const search = page.getByRole("searchbox");
+    await expect(search).toBeVisible();
+    await expect(search).toHaveValue("taco");
+    expect(await search.evaluate(e => e.getBoundingClientRect().top)).toBeLessThan(220);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect(page.getByRole("link", { name: /^My cart,/ })).toBeVisible();
+    const filtersToggle = page.getByRole("button", { name: "Filters", exact: true });
+    await filtersToggle.click();
+    const filters = page.getByRole("form", { name: "Filters", exact: true });
+    await expect(filters).toBeVisible();
+    const panelBox = await filters.boundingBox();
+    const controlsBox = await page.locator(".simple-search-controls").boundingBox();
+    expect(panelBox).not.toBeNull();
+    expect(controlsBox).not.toBeNull();
+    expect(Math.abs(panelBox!.x - controlsBox!.x)).toBeLessThan(1);
+    expect(Math.abs(panelBox!.width - controlsBox!.width)).toBeLessThan(1);
+    await filtersToggle.click();
+    await expect(filters).toBeHidden();
+
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await expect(page.getByRole("link", { name: "Customer log in" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Discover trucks" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Upcoming stops" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeFocused();
   }
+  await page.getByText("Filters", { exact: true }).click();
+  await expect(page.getByLabel("Cuisine", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Open now", exact: true }).click();
+  await expect(page).toHaveURL(/when=now/);
 });
 
 test("shared customer navigation preserves checkout recovery and follows account changes", async ({ page }) => {
@@ -44,7 +57,7 @@ test("shared customer navigation preserves checkout recovery and follows account
   const menu = page.getByRole("button", { name: "Menu", exact: true });
   const panel = page.getByRole("dialog", { name: "Your BiteMap menu" });
   await expect(page.getByRole("link", { name: "My cart, 3 items", exact: true })).toBeVisible();
-  for (const [name, path] of [["Favorites", "/favorites"], ["Account settings", "/account"], ["My orders", "/orders"], ["My cart", "/cart"]]) {
+  for (const [name, path] of [["Favorites", "/favorites"], ["Account settings", "/account"], ["My orders", "/orders"]]) {
     await menu.click();
     await panel.getByRole("link", { name, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
@@ -55,6 +68,7 @@ test("shared customer navigation preserves checkout recovery and follows account
     await page.keyboard.press("Escape");
     await expect(menu).toBeFocused();
   }
+  await page.getByRole("link", { name: "My cart, 3 items", exact: true }).click();
   await page.goBack();
   await expect(page).toHaveURL(/\/orders$/);
   await page.reload();
@@ -88,8 +102,8 @@ test("shared customer navigation preserves checkout recovery and follows account
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
-  await expect(menu).toBeHidden();
-  await expect(page.getByRole("link", { name: "My cart, 3 items", exact: true })).toBeHidden();
-  await expect(page.getByRole("link", { name: "My cart", exact: true })).toBeVisible();
+  await expect(menu).toBeVisible();
+  await expect(page.getByRole("link", { name: "My cart, 3 items", exact: true })).toBeVisible();
+  await menu.click();
   await expect(page.getByRole("link", { name: "My orders", exact: true })).toBeVisible();
 });

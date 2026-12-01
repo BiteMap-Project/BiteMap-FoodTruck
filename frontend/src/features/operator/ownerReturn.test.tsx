@@ -139,6 +139,10 @@ it("returns to business insights when the preview was opened from analytics", as
 
 it("points the truck page's Owner workspace link at the workspace, not the login form", async () => {
   render(<MemoryRouter initialEntries={["/trucks/8"]}><App /></MemoryRouter>);
+  await screen.findByRole("heading", { name: "Soup Cart" });
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+  HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
+  fireEvent.click(screen.getByRole("button", { name: "Menu" }));
   expect(await screen.findByRole("link", { name: "Access your truck" })).toHaveAttribute("href", "/operator");
 });
 

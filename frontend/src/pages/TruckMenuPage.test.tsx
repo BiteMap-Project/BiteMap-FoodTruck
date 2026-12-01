@@ -120,7 +120,7 @@ it("allows removing unavailable items but not increasing their quantity", async 
 it("opens the styled discovery page at /trucks", async () => {
   fetchMock.mockResolvedValue(response({ items: [], totalElements: 0, totalPages: 0, page: 0, size: 20 }));
   render(<MemoryRouter initialEntries={["/trucks"]}>{app}</MemoryRouter>);
-  expect(screen.getByRole("heading", { name: "Your next great bite, nearby." })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Find your pickup spot" })).toBeInTheDocument();
   expect(await screen.findByRole("searchbox")).toBeInTheDocument();
 });
 
@@ -181,8 +181,8 @@ it("ignores a late response from a previous truck", async () => {
 });
 
 it("navigates from a database discovery card to its profile and back", async () => {
-  fetchMock.mockImplementation((url: string) => Promise.resolve(response(url.startsWith("/api/vendors?")
-    ? { items: [truck], totalElements: 1, totalPages: 1, page: 0, size: 20 } : truck)));
+  fetchMock.mockImplementation((url: string) => Promise.resolve(response(url.startsWith("/api/vendor-stops?")
+    ? { items: [{ stopId: 7, vendor: truck, venueName: "CSUN", address: "Northridge", latitude: 34.24, longitude: -118.53, startsAt: "2090-06-10T18:00:00Z", endsAt: "2090-06-10T21:00:00Z", timeZone: "America/Los_Angeles", status: "scheduled", lastConfirmedAt: null, distanceMeters: null }], totalElements: 1, totalPages: 1, page: 0, size: 20 } : truck)));
   render(<MemoryRouter initialEntries={["/trucks"]}>{app}</MemoryRouter>);
   fireEvent.click(await screen.findByRole("link", { name: "View Profile & Menu" }));
   expect(await screen.findByText("Veggie Taco")).toBeInTheDocument();

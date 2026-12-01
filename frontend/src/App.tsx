@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import DiscoverPage from "./pages/DiscoverPage";
 import TruckMenuPage from "./pages/TruckMenuPage";
 import NotFoundPage from "./pages/NotFoundPage";
@@ -19,13 +19,19 @@ import AccountSettingsPage from "./pages/AccountSettingsPage";
 import { RequireAccount, RequireAdmin, RequireOperator } from "./auth/RouteGuards";
 import CustomerLayout from "./features/discover/CustomerLayout";
 
+// Preserve old bookmarks and checkout return links without keeping duplicate pages.
+function MapRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={{ pathname: "/", search }} replace />;
+}
+
 function App() {
   return (
     <Routes>
       <Route element={<CustomerLayout />}>
         <Route path="/" element={<DiscoverPage />} />
-        <Route path="/trucks" element={<DiscoverPage />} />
-        <Route path="/stops" element={<DiscoverPage />} />
+        <Route path="/trucks" element={<MapRedirect />} />
+        <Route path="/stops" element={<MapRedirect />} />
         <Route path="/trucks/:id" element={<TruckMenuPage />} />
         <Route path="/cart" element={<CartPage />} />
         {/* Account-keyed guards discard private results and abort reads on session changes. */}

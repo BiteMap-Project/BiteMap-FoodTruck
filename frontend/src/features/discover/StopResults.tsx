@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useDiscoveryQuery } from "./discoveryQuery";
 
 import "./truck-map.css";
@@ -36,13 +36,14 @@ const WHEN_LABELS: Record<When, string> = {
 const round = (value: number) => Math.round(value * 10_000) / 10_000;
 
 /** "Schedule & nearby" view: dated stops filtered by cuisine, time window, and distance. */
-function StopResults({ search, showMap = false }: { search: string; showMap?: boolean }) {
+function StopResults({ search, showMap = false, searchControl }: { search: string; showMap?: boolean; searchControl?: ReactNode }) {
   const { cuisine, when, from, to, radius: radiusMiles, page, update } = useDiscoveryQuery();
   const custom = useMemo(() => ({ from, to }), [from, to]);
   const setCuisine = (cuisine: string) => update({ cuisine }, true);
   const setWhen = (when: When) => update({ when });
   const setRadiusMiles = (radius: number) => update({ radius });
   const setPage = (page: number) => update({ page });
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [place, setPlace] = useState<Place>({ status: "off" });
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result>({ status: "loading" });
@@ -168,8 +169,12 @@ function StopResults({ search, showMap = false }: { search: string; showMap?: bo
   }
 
   return (
-    <>
-      <form className="filters" aria-label="Filters" onSubmit={(event) => event.preventDefault()}>
+    <div className="simple-results">
+      <div className="simple-search-controls">
+      {searchControl}
+      <div className="simple-filter-panel">
+        <button type="button" className="simple-filter-toggle" aria-expanded={filtersOpen} aria-controls="pickup-filters" onClick={() => setFiltersOpen(open => !open)}>Filters</button>
+      <form id="pickup-filters" hidden={!filtersOpen} className="filters" aria-label="Filters" onSubmit={(event) => event.preventDefault()}>
         <div className="filter">
           <label htmlFor="filter-cuisine" className="filter-label">Cuisine</label>
           <input
@@ -242,8 +247,10 @@ function StopResults({ search, showMap = false }: { search: string; showMap?: bo
 
         {filtersActive && <button type="button" className="text-button clear-filters" onClick={clearFilters}>Clear filters</button>}
       </form>
+      </div>
+      </div>
 
-      <section aria-label="Schedule results" aria-busy={!windowError && result.status === "loading"}>
+      <section className="simple-schedule-state" aria-label="Schedule results" aria-busy={!windowError && result.status === "loading"}>
         {windowError ? <ErrorState message={windowError} /> : (
           <>
             {result.status === "loading" && <LoadingState label="Loading schedules…" />}
@@ -276,7 +283,7 @@ function StopResults({ search, showMap = false }: { search: string; showMap?: bo
                   {filtersActive && <button type="button" onClick={clearFilters}>Clear filters</button>}
                 </EmptyState>
               ) : (
-                <EmptyState title="No trucks are scheduled in the next 7 days." hint="Try “Pick dates” to look further ahead, or browse all trucks." />
+                <EmptyState title="No trucks are scheduled in the next 7 days." hint="Try “Pick dates” to look further ahead, or change your search." />
               )
             )}
             {result.status === "success" && (
@@ -327,7 +334,7 @@ function StopResults({ search, showMap = false }: { search: string; showMap?: bo
           </>
         )}
       </section>
-    </>
+    </div>
   );
 }
 

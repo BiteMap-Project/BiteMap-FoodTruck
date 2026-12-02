@@ -45,6 +45,14 @@ it("updates the quantity badge from the existing store without changing cart con
   expect(screen.getByRole("link", { name: "My cart, 3 items" })).toBeInTheDocument();
   expect(readCart()?.items[0].quantity).toBe(3);
 });
+it("separates the visible cart label and count for label-in-name accessibility", () => {
+  addCartItem(2, "Truck", { id: 3, name: "Taco", price: 4 });
+  setCartQuantity(3, 3);
+  const view = show("/orders");
+  const shortcut = view.container.querySelector(".customer-cart-shortcut");
+  expect(shortcut).toHaveTextContent("Cart 3");
+  expect(shortcut).toHaveAccessibleName("My cart, 3 items");
+});
 it("preserves the cart snapshot and unresolved checkout key across navigation", () => {
   addCartItem(2, "Truck", { id: 3, name: "Taco", price: 4 });
   const attempt = { accountId: 7, key: crypto.randomUUID(), pickupStopId: 4, cart: readCart()! };

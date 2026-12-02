@@ -298,7 +298,7 @@ test('owner acceptance window is saved, shown at checkout, and expires orders wi
     await ownerPage.screenshot({ path: testInfo.outputPath('acceptance-settings.png'), fullPage: true });
     await customerPage.goto(`/trucks/${vendor.id}`);
     await customerPage.getByRole('button', { name: 'Add to cart: Deadline lunch' }).click();
-    await customerPage.getByRole('link', { name: 'My cart', exact: true }).click();
+    await customerPage.getByRole('link', { name: 'My cart, 1 items', exact: true }).click();
     await expect(customerPage.getByText(/This truck may take up to 20 minutes/)).toBeVisible();
     const submitted = customerPage.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/api/customer/orders'));
     await customerPage.getByRole('button', { name: 'Place pickup order' }).click();

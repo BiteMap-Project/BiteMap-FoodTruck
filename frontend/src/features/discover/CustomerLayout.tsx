@@ -26,7 +26,7 @@ export default function CustomerLayout() {
     <a className="discover-skip" href="#customer-content">Skip to content</a>
     <aside className="discover-sidebar" aria-label="BiteMap explorer">
       <Link className="discover-brand" to="/" aria-label="BiteMap home"><span className="discover-brand-mark"><PinIcon /></span><span>BiteMap<span className="discover-dot">.</span></span></Link>
-      <NavLink className="customer-cart-shortcut" to="/cart" aria-label={`My cart, ${count} items`}><BagIcon /><span>Cart</span>{count > 0 && <span className="customer-cart-badge" aria-hidden="true">{count}</span>}</NavLink>
+      <NavLink className="customer-cart-shortcut" to="/cart" aria-label={`My cart, ${count} items`}><BagIcon /><span>Cart</span>{count > 0 && <> <span className="customer-cart-badge" aria-hidden="true">{count}</span></>}</NavLink>
       <ResponsiveNavigation>
         <nav className="discover-menu" aria-label="Explore">
           <NavLink className="discover-menu-link" to="/" end><PinIcon />Truck map</NavLink>

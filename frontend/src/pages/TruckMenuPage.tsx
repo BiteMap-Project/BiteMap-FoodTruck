@@ -12,6 +12,9 @@ import FavoriteButton from "../features/favorites/FavoriteButton";
 import { ownerBackLink, readOwnerReturn } from "../features/operator/ownerReturn";
 import { presetArtwork } from "../features/menu/menuImages";
 import MenuPhoto from "../features/menu/MenuPhoto";
+import MenuOrderSummary from "../features/menu/MenuOrderSummary";
+import MenuPickupDetails from "../features/menu/MenuPickupDetails";
+import "./truck-menu-layout.css";
 
 type Result =
   | { status: "loading"; id: string }
@@ -49,37 +52,15 @@ function menuArtwork(name: string, preset?: import("../types/api").MenuImagePres
   return { icon: "🍽️", tone: "sage" };
 }
 
-function ChefBearIllustration() {
-  return (
-    <svg className="truck-chef-bear" viewBox="0 0 150 150" aria-hidden="true">
-      <circle cx="75" cy="75" r="68" fill="#f4d19e" />
-      <g stroke="#293c31" strokeWidth="4" strokeLinejoin="round">
-        <circle cx="48" cy="62" r="15" fill="#b66f47" />
-        <circle cx="102" cy="62" r="15" fill="#b66f47" />
-        <path d="M43 43v-5h10c0-12 10-20 22-20s22 8 22 20h10v5Z" fill="#fff8e7" />
-        <path d="M52 43h46" fill="none" strokeLinecap="round" />
-        <circle cx="75" cy="72" r="34" fill="#b66f47" />
-        <circle cx="64" cy="69" r="3" fill="#293c31" stroke="none" />
-        <circle cx="86" cy="69" r="3" fill="#293c31" stroke="none" />
-        <ellipse cx="75" cy="83" rx="14" ry="11" fill="#f8dfbd" stroke="none" />
-        <path d="m69 79 6-4 6 4-6 6Z" fill="#293c31" stroke="none" />
-        <path d="M75 85v2m-7 0c4 5 10 5 14 0" fill="none" strokeLinecap="round" />
-        <path d="M43 142v-15c0-21 14-34 32-34s32 13 32 34v15Z" fill="#b66f47" />
-        <circle cx="42" cy="119" r="14" fill="#b66f47" />
-        <circle cx="108" cy="119" r="14" fill="#b66f47" />
-        <circle cx="42" cy="119" r="5" fill="#f8dfbd" stroke="none" />
-        <circle cx="108" cy="119" r="5" fill="#f8dfbd" stroke="none" />
-        <path d="m60 101 15 12 15-12" fill="none" stroke="#b64923" strokeWidth="7" />
-      </g>
-    </svg>
-  );
-}
 
 function TruckMenuPage() {
   const checkoutLocked = useCheckoutLock();
   const { id = "" } = useParams();
+  const location = useLocation();
+  const section = location.hash === '#customer-reviews' ? 'reviews'
+    : location.hash === '#truck-pickup' ? 'pickup' : 'menu';
   // Set only when an owner opens this page from their dashboard or insights.
-  const ownerReturn = readOwnerReturn(useLocation().state);
+  const ownerReturn = readOwnerReturn(location.state);
   const back = ownerReturn ? ownerBackLink(ownerReturn) : null;
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result>({ status: "loading", id });
@@ -164,19 +145,23 @@ function TruckMenuPage() {
         <>
           <div className="truck-profile-hero">
             <div className="truck-profile-copy">
-              <p className="truck-eyebrow">MEET YOUR NEXT FAVORITE</p>
               <h1>{current.truck.name}</h1>
               <TruckAvailabilityBadge vendorId={current.truck.id} availability={current.truck.availability} />
               <p>Category: {current.truck.category}</p>
               <p>Location: {current.truck.location}</p>
               <RatingBadge vendorId={current.truck.id} averageRating={current.truck.averageRating} reviewCount={current.truck.reviewCount} onProfile />
               <div className="truck-hero-actions">
-                <a className="truck-menu-jump" href="#menu-heading">Explore the menu ↓</a>
                 <FavoriteButton vendorId={current.truck.id} vendorName={current.truck.name} />
               </div>
             </div>
-            <ChefBearIllustration />
           </div>
+          <nav className="truck-section-nav" aria-label="Truck sections">
+            <Link to="#menu-heading" state={location.state} aria-current={section === 'menu' ? 'page' : undefined}>Menu</Link>
+            <Link to="#truck-pickup" state={location.state} aria-current={section === 'pickup' ? 'page' : undefined}>Pickup location</Link>
+            <Link to="#customer-reviews" state={location.state} aria-current={section === 'reviews' ? 'page' : undefined}>Reviews</Link>
+          </nav>
+          {section === 'menu' && <div className="truck-order-layout">
+          <div className="truck-menu-column">
           <section aria-labelledby="menu-heading">
             <div className="truck-menu-heading">
               <div><p className="truck-eyebrow">TODAY'S MENU</p><h2 id="menu-heading">Pick your favorite</h2></div>
@@ -228,7 +213,11 @@ function TruckMenuPage() {
               </ul>
             )}
           </section>
-          <ReviewsSection vendorId={current.truck.id} />
+          </div>
+          <MenuOrderSummary cart={cart} vendorId={current.truck.id} locked={checkoutLocked} />
+          </div>}
+          {section === 'pickup' && <MenuPickupDetails key={current.truck.id} vendorId={current.truck.id} />}
+          {section === 'reviews' && <ReviewsSection vendorId={current.truck.id} />}
         </>
       )}
     </main>

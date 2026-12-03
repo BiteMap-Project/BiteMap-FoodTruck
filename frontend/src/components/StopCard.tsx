@@ -7,12 +7,11 @@ import { ClockIcon, NavigationIcon, PinIcon } from "./icons";
 import FavoriteButton from "../features/favorites/FavoriteButton";
 import StopDirections from "./StopDirections";
 import { directionsUrl } from "../features/discover/directions";
-import TruckCardArtwork from "./TruckCardArtwork";
+import "./truck-card-artwork.css";
 
 function StopCard({ stop, stale = false, selected = false, onShowMap }: { stop: Stop; stale?: boolean; selected?: boolean; onShowMap?: () => void }) {
   return (
     <article id={`stop-card-${stop.stopId}`} tabIndex={-1} className={`card truck-card${selected ? " stop-card-selected" : ""}`} aria-label={`${stop.vendor.name} at ${stop.venueName}`}>
-      <TruckCardArtwork />
       <div className="card-head">
         <h2>{stop.vendor.name}</h2>
         <FavoriteButton vendorId={stop.vendor.id} vendorName={stop.vendor.name} />

@@ -45,6 +45,14 @@ it("updates the quantity badge from the existing store without changing cart con
   expect(screen.getByRole("link", { name: "My cart, 3 items" })).toBeInTheDocument();
   expect(readCart()?.items[0].quantity).toBe(3);
 });
+it("separates the visible cart label and count for label-in-name accessibility", () => {
+  addCartItem(2, "Truck", { id: 3, name: "Taco", price: 4 });
+  setCartQuantity(3, 3);
+  const view = show("/orders");
+  const shortcut = view.container.querySelector(".customer-cart-shortcut");
+  expect(shortcut).toHaveTextContent("Cart 3");
+  expect(shortcut).toHaveAccessibleName("My cart, 3 items");
+});
 it("preserves the cart snapshot and unresolved checkout key across navigation", () => {
   addCartItem(2, "Truck", { id: 3, name: "Taco", price: 4 });
   const attempt = { accountId: 7, key: crypto.randomUUID(), pickupStopId: 4, cart: readCart()! };
@@ -58,4 +66,14 @@ it("preserves the cart snapshot and unresolved checkout key across navigation", 
 it("uses backend roles to expose the owner workspace", () => {
   show("/cart", { ...auth, account: { ...customer, roles: ["ROLE_CUSTOMER", "ROLE_OPERATOR"] } });
   expect(screen.getByRole("link", { name: /Access your truck/ })).toHaveAttribute("href", "/operator");
+});
+
+it('offers one header sign-in shortcut for guests and account access after login', () => {
+  const guest = show('/cart', { ...auth, account: null });
+  expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/customer/login');
+  expect(screen.queryByRole('link', { name: 'Account' })).not.toBeInTheDocument();
+  guest.unmount();
+  show('/orders');
+  expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
+  expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument();
 });

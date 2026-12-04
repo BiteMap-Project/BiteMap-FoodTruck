@@ -1,0 +1,56 @@
+/* Menu-first layout. Keep the established fonts and cart behavior. */
+.truck-site .truck-profile { max-width: 1440px; padding-inline: clamp(16px, 3vw, 48px); }
+.truck-site .truck-profile-hero { min-height: 0; padding: 24px; background: #fff; border-color: var(--border); border-radius: 12px; }
+.truck-site .truck-profile-copy { width: 100%; padding-right: 56px; box-sizing: border-box; }
+.truck-site .truck-profile-hero h1 { font-size: clamp(30px, 3vw, 42px); margin: 0 0 12px; overflow-wrap: anywhere; }
+.truck-site .truck-profile-copy > p { display: inline-block; margin: 8px 20px 0 0; font-size: 15px; }
+.truck-site .truck-profile-copy > p:first-of-type { margin-left: 12px; }
+.truck-site .truck-hero-actions { position: absolute; top: 0; right: 0; margin: 0; }
+.truck-site .truck-profile-copy .review-badge { display: inline-block; margin: 8px 0 0; padding: 0; background: transparent; }
+.truck-section-nav { display: flex; flex-wrap: wrap; gap: 8px 24px; border-bottom: 1px solid var(--border); margin-top: 16px; }
+.truck-section-nav a { display: inline-flex; align-items: center; min-height: 48px; color: var(--text-h); text-decoration: none; border-bottom: 3px solid transparent; }
+.truck-section-nav a:hover, .truck-section-nav a:focus-visible { color: var(--accent); border-bottom-color: var(--accent); }
+.truck-section-nav a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
+.truck-order-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; }
+.truck-menu-column { min-width: 0; }
+.truck-site .truck-menu-column > section { margin-top: 28px; }
+.truck-site :is(#menu-heading, #truck-pickup, #customer-reviews) { scroll-margin-top: 24px; }
+.truck-site .truck-menu-heading h2 { font-size: 28px; }
+.truck-site .truck-eyebrow { display: none; }
+.truck-site .menu-items { gap: 0; background: transparent; padding: 0; }
+.truck-site .menu-items li { border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; padding: 24px 0; grid-template-columns: minmax(0, 1fr) 96px; gap: 12px 20px; }
+.truck-site .menu-item-art { width: 96px; height: 96px; }
+.truck-site .menu-item-actions { display: flex; justify-content: flex-end; }
+.truck-site .menu-cart-controls { width: 100%; max-width: 320px; }
+.truck-site .menu-order-summary { position: sticky; top: 24px; margin-top: 28px; padding: 24px; border: 1px solid var(--border); border-radius: 12px; background: #fff; overflow-wrap: anywhere; }
+.truck-site .menu-order-summary h2 { font-size: 26px; margin: 0 0 20px; }
+.menu-summary-items { list-style: none; margin: 0; padding: 0; }
+.menu-summary-items li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+.menu-summary-items li > div { min-width: 0; }
+.menu-summary-items strong { display: block; color: var(--text-h); font-size: 16px; }
+.menu-summary-items li > span { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.menu-summary-items div > span { display: block; font-size: 14px; margin-top: 6px; }
+.menu-summary-total { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 20px; color: var(--text-h); }
+.truck-site .menu-summary-note { font-size: 14px; line-height: 1.5; margin-top: 16px; }
+.truck-site .reviews-section p a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.truck-site .menu-review-order, .menu-mobile-cart a { display: flex; justify-content: center; align-items: center; min-height: 48px; padding: 10px 16px; box-sizing: border-box; border-radius: 8px; background: #b64923; color: #fff; text-decoration: none; font-weight: 650; margin-top: 20px; }
+.truck-site .menu-pickup-details { border-top: 1px solid var(--border); padding-top: 24px; }
+.truck-site .menu-pickup-details .pickup-location { margin-top: 0; }
+.menu-pickup-details button { font: inherit; min-height: 44px; padding: 8px 12px; margin-top: 16px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-h); background: #fff; cursor: pointer; }
+.menu-pickup-details button:disabled { cursor: wait; opacity: .6; }
+.menu-mobile-cart { display: none; }
+@media(max-width: 1000px) {
+  .truck-order-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .truck-site .menu-order-summary { position: static; }
+  .menu-mobile-cart { display: block; position: fixed; bottom: 0; left: 0; right: 0; z-index: 4; background: #f8f8f4; border-top: 1px solid var(--border); padding: 8px 16px max(8px, env(safe-area-inset-bottom)); }
+  .menu-mobile-cart a { margin: 0; }
+  .truck-site .truck-profile { padding-bottom: 100px; }
+  .truck-site :is(a, button, input, textarea) { scroll-margin-bottom: 100px; }
+}
+@media(max-width: 480px) {
+  .truck-site .truck-profile-hero { padding: 18px; }
+  .truck-section-nav { gap: 8px 16px; font-size: 14px; }
+  .truck-site .menu-items li { grid-template-columns: minmax(0, 1fr) 80px; gap: 12px; }
+  .truck-site .menu-item-art { width: 80px; height: 80px; }
+  .truck-site .menu-item-actions { justify-content: flex-start; }
+}

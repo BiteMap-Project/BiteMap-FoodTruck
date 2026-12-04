@@ -434,6 +434,11 @@ test("real customer checkout, lost response retry, owner processing, tracking an
     await expect(ownerPage.getByText('0 orders awaiting acceptance', {exact:true})).toBeVisible();
     await ownerPage.getByRole('button', {name:'Enable order sound',exact:true}).click();
     await expect(ownerPage.getByRole('button', {name:'Disable order sound',exact:true})).toBeVisible();
+    // Sound is configured in Orders, but notifications stay subscribed elsewhere.
+    await ownerPage.getByRole('button', {name:'Overview',exact:true}).click();
+    await expect(ownerPage).toHaveURL(`/operator/vendors/${vendor.id}/overview`);
+    await expect(ownerPage.getByRole('region', {name:'Order notifications'})).toHaveCount(0);
+    await expect(ownerPage.getByRole('button', {name:'Disable order sound',exact:true})).toHaveCount(0);
 
     await customerPage.goto("/trucks");
     await customerPage.getByRole("article").filter({ has: customerPage.getByRole("heading", { name, exact: true }) })
@@ -484,7 +489,12 @@ test("real customer checkout, lost response retry, owner processing, tracking an
     expect(history.totalElements).toBe(1);
     expect(history.items[0].id).toBe(savedId);
     const detail = await (await customer.request.get(`/api/customer/orders/${savedId}`)).json();
-    await expect(ownerPage.getByText('1 orders awaiting acceptance', {exact:true})).toBeVisible({timeout:10_000});
+    await expect(ownerPage.getByRole('navigation', {name:'Owner navigation'})
+      .getByLabel('1 orders awaiting acceptance', {exact:true})).toBeVisible({timeout:10_000});
+    await expect(ownerPage.getByRole('region', {name:'Order notifications'})).toHaveCount(0);
+    await ownerPage.getByRole('button', {name:'Orders',exact:true}).click();
+    await expect(ownerPage.getByText('1 orders awaiting acceptance', {exact:true})).toBeVisible();
+    await expect(ownerPage.getByRole('button', {name:'Disable order sound',exact:true})).toBeVisible();
     await expect(customerPage.getByText('Live order updates connected.', {exact:true})).toBeVisible();
     expect(detail.total).toBe(9);
     expect(detail.items[0].unitPrice).toBe(4.5);

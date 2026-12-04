@@ -113,6 +113,9 @@ it("switches to scheduled stops and shows venue, local hours, status and profile
   expect(screen.getByText("Mon, Sep 28, 11:00 AM – 2:00 PM PDT")).toBeInTheDocument();
   expect(screen.getByText("Open now", { selector: ".truck-availability" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "View Profile & Menu" })).toHaveAttribute("href", "/trucks/-2");
+  const card = screen.getByRole("article", { name: "Taco Mobile at CSUN Oviatt Lawn" });
+  expect(card.querySelector(".truck-card-artwork")).toBeNull();
+  expect(card.firstElementChild).toHaveClass("card-head");
 });
 
 it.each(["Next 7 days", "Open now", "Later today", "Pick dates"])(

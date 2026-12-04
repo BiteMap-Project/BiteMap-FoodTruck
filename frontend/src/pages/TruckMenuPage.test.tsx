@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, Link } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import App from "../App";
@@ -29,12 +29,57 @@ beforeEach(() => {
   sessionStorage.clear();
 });
 
-it("places customer reviews after the menu", async () => {
+it('shows a compact profile and a cart-backed pickup order summary', async () => {
+  fetchMock.mockResolvedValue(response({ ...truck, menu: [{ ...truck.menu[0], available: true }] }));
+  open();
+  await screen.findByRole('heading', { name: truck.name });
+  expect(document.querySelector('.truck-chef-bear')).toBeNull();
+  const summary = screen.getByRole('complementary', { name: 'Your pickup order' });
+  expect(within(summary).getByText('Your cart is empty.')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Add to cart: Veggie Taco' }));
+  expect(within(summary).getByText('Estimated subtotal')).toBeInTheDocument();
+  expect(within(summary).getByRole('link', { name: 'Review order' })).toHaveAttribute('href', '/cart');
+  fireEvent.click(screen.getByRole('button', { name: 'Increase Veggie Taco quantity' }));
+  expect(within(summary).getByLabelText('Estimated subtotal')).toHaveTextContent('$9.00');
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Veggie Taco from cart' }));
+  expect(within(summary).getByText('Your cart is empty.')).toBeInTheDocument();
+});
+
+it('does not present another truck’s cart as this truck’s pickup order', async () => {
+  addCartItem(99, 'Other truck', truck.menu[0]);
   fetchMock.mockResolvedValue(response(truck));
   open();
-  const menu = await screen.findByRole("region", { name: "Pick your favorite" });
-  const reviews = screen.getByRole("region", { name: "Customer reviews" });
-  expect(menu.compareDocumentPosition(reviews) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const summary = await screen.findByRole('complementary', { name: 'Your pickup order' });
+  expect(within(summary).getByText(/Your cart contains items from Other truck/)).toBeInTheDocument();
+  expect(within(summary).queryByText('Estimated subtotal')).not.toBeInTheDocument();
+  expect(readCart()?.vendorId).toBe(99);
+});
+
+it("shows only the selected truck section and preserves the cart", async () => {
+  fetchMock.mockResolvedValue(response(truck));
+  addCartItem(truck.id, truck.name, truck.menu[0]);
+  open();
+  await screen.findByRole("region", { name: "Pick your favorite" });
+  expect(screen.queryByRole('region', { name: 'Customer reviews' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Current pickup stop' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('link', { name: 'Pickup location' }));
+  expect(await screen.findByRole('region', { name: 'Current pickup stop' })).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Pick your favorite' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('complementary', { name: 'Your pickup order' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('link', { name: 'Reviews' }));
+  expect(screen.getByRole('region', { name: 'Customer reviews' })).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Current pickup stop' })).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Reviews' })).toHaveAttribute('aria-current', 'page');
+  fireEvent.click(screen.getByRole('link', { name: 'Menu' }));
+  expect(screen.getByRole('region', { name: 'Pick your favorite' })).toBeInTheDocument();
+  expect(readCart()?.items[0].quantity).toBe(1);
+});
+
+it('opens existing review deep links directly', async () => {
+  fetchMock.mockResolvedValue(response(truck));
+  open('-2#customer-reviews');
+  expect(await screen.findByRole('region', { name: 'Customer reviews' })).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Pick your favorite' })).not.toBeInTheDocument();
 });
 
 it('locks menu cart controls while a checkout needs recovery', async () => {
@@ -45,6 +90,9 @@ it('locks menu cart controls while a checkout needs recovery', async () => {
   expect(await screen.findByRole('link',{name:'Recover order'})).toHaveAttribute('href','/cart');
   expect(screen.getByRole('button',{name:'Remove Veggie Taco from cart'})).toBeDisabled();
   expect(screen.getByRole('button',{name:'Increase Veggie Taco quantity'})).toBeDisabled();
+  const summary = screen.getByRole('complementary', { name: 'Your pickup order' });
+  expect(within(summary).getByRole('link', { name: 'Continue checkout recovery' })).toHaveAttribute('href', '/cart');
+  expect(within(summary).queryByRole('link', { name: 'Review order' })).not.toBeInTheDocument();
 });
 
 it("adds an available database menu item to the customer cart", async () => {

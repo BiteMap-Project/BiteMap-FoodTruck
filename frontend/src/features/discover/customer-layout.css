@@ -4,6 +4,14 @@
 .customer-layout .customer-cart-shortcut { display: none; align-self: flex-start; align-items: center; gap: 8px; min-height: 44px; color: #263d33; }
 .customer-layout .customer-cart-shortcut .customer-cart-badge { margin-left: 0; }
 .customer-layout .customer-cart-shortcut svg { width: 22px; height: 22px; }
+.discovery.customer-layout .customer-auth-shortcut { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border: 1px solid #a54120; border-radius: 9px; color: #a54120; text-decoration: none; font-weight: 650; white-space: nowrap; }
+@media(max-width: 600px) {
+  .discovery.customer-layout .customer-cart-shortcut > span:not(.customer-cart-badge) { display: none; }
+  .discovery.customer-layout .discover-sidebar { gap: 8px; padding-inline: 12px; flex-wrap: wrap; }
+  .discovery.customer-layout .customer-auth-shortcut { padding-inline: 10px; font-size: 14px; }
+  .discovery.customer-layout .customer-menu-label { display: none; }
+  .discovery.customer-layout .discover-mobile-menu-button { min-width: 44px; min-height: 44px; padding: 8px; }
+}
 .customer-layout .cart-site, .customer-layout .truck-site { min-height: 100%; }
 .customer-layout .customer-page-links { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px 24px; border-bottom: 1px solid #e3e6dc; background: white; }
 .customer-layout .customer-page-links a { color: #a64220; }
@@ -13,6 +21,10 @@
   .customer-layout .discover-mobile-menu-button { margin-left: 0; }
 }
 @media (max-width: 380px) {
+  .discovery.customer-layout .discover-sidebar .discover-brand { font-size: 18px; gap: 4px; }
+  .discovery.customer-layout .discover-sidebar .discover-brand-mark { width: 28px; height: 32px; }
+  .discovery.customer-layout .discover-sidebar .customer-cart-shortcut { gap: 4px; }
+  .discovery.customer-layout .discover-sidebar .customer-auth-shortcut { padding-inline: 8px; }
   .customer-layout .discover-brand { font-size: 21px; gap: 6px; }
   .customer-layout .discover-brand-mark { width: 34px; height: 38px; }
   .customer-layout .discover-mobile-menu-button { padding: 8px; }

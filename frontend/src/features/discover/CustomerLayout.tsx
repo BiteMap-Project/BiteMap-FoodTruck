@@ -4,12 +4,14 @@ import { BagIcon, PinIcon } from "../../components/icons";
 import AccountNavigation from "./AccountNavigation";
 import ResponsiveNavigation from "./ResponsiveNavigation";
 import { useCartCount } from "../cart/useCartCount";
+import { useAuth } from '../../auth/authState';
 import "./discover.css";
 import "./customer-layout.css";
 import "./simple-discovery.css";
 
 export default function CustomerLayout() {
   const count = useCartCount();
+  const { account, status } = useAuth();
   const location = useLocation();
   const content = useRef<HTMLDivElement>(null);
   const previousPath = useRef(location.pathname);
@@ -26,7 +28,9 @@ export default function CustomerLayout() {
     <a className="discover-skip" href="#customer-content">Skip to content</a>
     <aside className="discover-sidebar" aria-label="BiteMap explorer">
       <Link className="discover-brand" to="/" aria-label="BiteMap home"><span className="discover-brand-mark"><PinIcon /></span><span>BiteMap<span className="discover-dot">.</span></span></Link>
-      <NavLink className="customer-cart-shortcut" to="/cart" aria-label={`My cart, ${count} items`}><BagIcon /><span>Cart</span>{count > 0 && <span className="customer-cart-badge" aria-hidden="true">{count}</span>}</NavLink>
+      <NavLink className="customer-cart-shortcut" to="/cart" aria-label={`My cart, ${count} items`}><BagIcon /><span>Cart</span>{count > 0 && <> <span className="customer-cart-badge" aria-hidden="true">{count}</span></>}</NavLink>
+      {status === 'ready' && <Link className="customer-auth-shortcut" to={account ? '/account' : '/customer/login'}
+        state={account ? undefined : { returnTo: location.pathname + location.search + location.hash }}>{account ? 'Account' : 'Sign in'}</Link>}
       <ResponsiveNavigation>
         <nav className="discover-menu" aria-label="Explore">
           <NavLink className="discover-menu-link" to="/" end><PinIcon />Truck map</NavLink>

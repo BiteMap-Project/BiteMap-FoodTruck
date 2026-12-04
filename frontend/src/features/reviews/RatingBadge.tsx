@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { reviewsChanged, type RatingSummary } from "./reviewsApi";
 import "./reviews.css";
 
@@ -15,6 +15,7 @@ export function RatingText({ summary }: { summary: RatingSummary }) {
 export default function RatingBadge({ vendorId, averageRating = null, reviewCount = 0, onProfile = false }: {
   vendorId: number; averageRating?: number | null; reviewCount?: number; onProfile?: boolean;
 }) {
+  const location = useLocation();
   const [updated, setUpdated] = useState<{ vendorId: number; summary: RatingSummary } | null>(null);
   useEffect(() => {
     const changed = (event: Event) => {
@@ -26,7 +27,7 @@ export default function RatingBadge({ vendorId, averageRating = null, reviewCoun
   }, [vendorId]);
   const summary = updated?.vendorId === vendorId ? updated.summary : { averageRating, reviewCount };
   return <div className="review-badge">{onProfile
-    ? <a href="#customer-reviews"><RatingText summary={summary} /></a>
+    ? <Link to="#customer-reviews" state={location.state}><RatingText summary={summary} /></Link>
     : <Link to={`/trucks/${vendorId}#customer-reviews`}><RatingText summary={summary} /></Link>}
   </div>;
 }

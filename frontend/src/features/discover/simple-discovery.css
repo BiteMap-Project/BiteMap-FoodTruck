@@ -66,6 +66,47 @@
 .discovery .simple-search-controls .simple-filter-panel > form[hidden] { display:none; }
 .discovery .simple-filter-toggle { font:inherit; font-weight:700; }
 
+.discovery-quick-filters {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.discovery-quick-filters button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #d5dece;
+  border-radius: 10px;
+  background: #fff;
+  color: #203e30;
+  font: inherit;
+}
+
+.discovery-quick-filters button[aria-pressed="true"] {
+  background: #203e30;
+  color: #fff;
+}
+
+.discovery-quick-filters .discovery-quick-cuisine {
+  flex: 1 1 130px;
+  min-width: 0;
+}
+
+.discovery-quick-cuisine input {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.discovery-quick-filters .discovery-mobile-map-toggle { display: none; }
+
+@media (max-width: 800px) {
+  .discovery-quick-filters .discovery-mobile-map-toggle { display: inline-block; }
+  .discovery .simple-results:not(.mobile-map-open) .truck-map-panel { display: none; }
+}
+
 .discovery.customer-layout .discover-sidebar > :is(a, button):focus-visible { outline:3px solid #fff; outline-offset:3px; }
 .discovery.customer-layout .discover-brand .discover-dot { color:#ffe1c5; }
 

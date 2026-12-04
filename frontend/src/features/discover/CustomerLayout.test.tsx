@@ -67,3 +67,13 @@ it("uses backend roles to expose the owner workspace", () => {
   show("/cart", { ...auth, account: { ...customer, roles: ["ROLE_CUSTOMER", "ROLE_OPERATOR"] } });
   expect(screen.getByRole("link", { name: /Access your truck/ })).toHaveAttribute("href", "/operator");
 });
+
+it('offers one header sign-in shortcut for guests and account access after login', () => {
+  const guest = show('/cart', { ...auth, account: null });
+  expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/customer/login');
+  expect(screen.queryByRole('link', { name: 'Account' })).not.toBeInTheDocument();
+  guest.unmount();
+  show('/orders');
+  expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
+  expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument();
+});

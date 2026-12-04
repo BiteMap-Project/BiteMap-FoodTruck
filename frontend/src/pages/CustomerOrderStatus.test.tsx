@@ -23,6 +23,18 @@ async function show(path = "/orders/42/confirmation") {
 }
 const tick = async (ms = 10000) => { await act(async () => { await vi.advanceTimersByTimeAsync(ms); }); };
 
+it('keeps active pickup details open and collapses them after collection', async () => {
+  await show();
+  expect(document.querySelector('.order-tracking-pickup')).toHaveAttribute('open');
+  expect(screen.getByRole('region', { name: 'Order summary' })).toHaveTextContent('Taco');
+  expect(screen.getByRole('link', { name: 'View menu' })).toHaveAttribute('href', '/trucks/7');
+  fetchMock.mockResolvedValue(response({ ...order, status: 'COMPLETED' }));
+  await tick();
+  expect(document.querySelector('.order-tracking-pickup')).not.toHaveAttribute('open');
+  expect(screen.queryByRole('button', { name: 'Refresh status' })).not.toBeInTheDocument();
+  expect(document.querySelectorAll('.customer-order-progress li.is-reached')).toHaveLength(4);
+});
+
 it("shows pickup codes with leading zeros and removes them after collection", async () => {
   fetchMock.mockResolvedValue(response({ ...order, pickupCode: "012345" }));
   await show();
@@ -141,7 +153,8 @@ it("ignores a late response for a previously viewed order", async () => {
   await show();
   await act(async () => fireEvent.click(screen.getByText("Other order")));
   await act(async () => resolve(response(order)));
-  expect(screen.getByText("Order #43 · Other truck")).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Order #43', level: 1 })).toBeInTheDocument();
+  expect(screen.getByText('Other truck')).toBeInTheDocument();
   expect(screen.queryByText(/Order #42/)).not.toBeInTheDocument();
 });
 it("does not fetch malformed order IDs", async () => {

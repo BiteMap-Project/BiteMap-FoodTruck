@@ -52,8 +52,8 @@ it("submits the signed-in cart and shows a reloadable confirmation", async () =>
   await waitFor(() => expect(screen.getByRole("button", { name: "Place pickup order" })).toBeEnabled());
   fireEvent.click(screen.getByRole("button", { name: "Place pickup order" }));
 
-  expect(await screen.findByRole("heading", { name: "Thanks, your pickup order is in." })).toBeInTheDocument();
-  expect(screen.getByText("Order #42 · Taco Truck")).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Order #42", level: 1 })).toBeInTheDocument();
+  expect(screen.getByText("Taco Truck")).toBeInTheDocument();
   expect(screen.getAllByText("$4.50")).toHaveLength(2);
   expect(readCart()).toBeNull();
   expect(fetchMock).toHaveBeenCalledWith("/api/customer/orders", expect.objectContaining({ method: "POST" }));

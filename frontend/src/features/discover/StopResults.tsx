@@ -44,7 +44,6 @@ function StopResults({ search, showMap = false, searchControl }: { search: strin
   const setRadiusMiles = (radius: number) => update({ radius });
   const setPage = (page: number) => update({ page });
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [mobileMapOpen, setMobileMapOpen] = useState(false);
   const [place, setPlace] = useState<Place>({ status: "off" });
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result>({ status: "loading" });
@@ -170,23 +169,13 @@ function StopResults({ search, showMap = false, searchControl }: { search: strin
   }
 
   return (
-    <div className={`simple-results${mobileMapOpen ? " mobile-map-open" : ""}`}>
+    <div className="simple-results">
       <div className="simple-search-controls">
       {searchControl}
       <div className="simple-filter-panel">
         <button type="button" className="simple-filter-toggle" aria-expanded={filtersOpen} aria-controls="pickup-filters" onClick={() => setFiltersOpen(open => !open)}>Filters</button>
-        <div className="discovery-quick-filters">
-          {(["now", "today"] as const).map(option => (
-            <button key={option} type="button" aria-pressed={when === option}
-              onClick={() => {
-                if (when !== option) refilter(() => setWhen(option));
-              }}>
-              {WHEN_LABELS[option]}
-            </button>
-          ))}
-          {showMap && <button type="button" className="discovery-mobile-map-toggle" aria-expanded={mobileMapOpen}
-            onClick={() => setMobileMapOpen(open => !open)}>{mobileMapOpen ? "Hide map" : "Show map"}</button>}
-        <div className="filter discovery-quick-cuisine">
+      <form id="pickup-filters" hidden={!filtersOpen} className="filters" aria-label="Filters" onSubmit={(event) => event.preventDefault()}>
+        <div className="filter">
           <label htmlFor="filter-cuisine" className="filter-label">Cuisine</label>
           <input
             id="filter-cuisine"
@@ -201,12 +190,10 @@ function StopResults({ search, showMap = false, searchControl }: { search: strin
           </datalist>
         </div>
 
-        </div>
-      <form id="pickup-filters" hidden={!filtersOpen} className="filters" aria-label="Filters" onSubmit={(event) => event.preventDefault()}>
         <fieldset className="filter">
           <legend className="filter-label">When</legend>
           <div className="segmented">
-            {(["week", "custom"] as const).map((option) => (
+            {(Object.keys(WHEN_LABELS) as When[]).map((option) => (
               <button
                 key={option}
                 type="button"
@@ -328,10 +315,9 @@ function StopResults({ search, showMap = false, searchControl }: { search: strin
                     {result.data.items.map((stop) => <StopCard key={stop.stopId} stop={stop} stale={stale}
                       selected={showMap && selectedStopId === stop.stopId}
                       onShowMap={showMap && (import.meta.env.VITE_GEOAPIFY_API_KEY ?? "").trim() ? () => {
-                        setMobileMapOpen(true);
                         setSelectedStopId(stop.stopId);
                         setMapTarget({ id: stop.stopId });
-                        requestAnimationFrame(() => document.getElementById("discovery-map")?.scrollIntoView?.({ block: "nearest" }));
+                        document.getElementById("discovery-map")?.scrollIntoView?.({ block: "nearest" });
                       } : undefined} />)}
                   </div>
                 </div>

@@ -33,6 +33,8 @@ it("reviews items, updates quantity and calculates the total", async () => {
   expect(screen.getByRole("heading", { name: "Taco Truck" })).toBeInTheDocument();
   expect(screen.getByText("Your order total is calculated using current menu prices when you place your order. No online payment is collected here.")).toBeInTheDocument();
   expect(screen.queryByText(/when ordering is connected/i)).not.toBeInTheDocument();
+  expect(screen.getByText('Quantity for Taco')).toHaveClass('a11y-only');
+  expect(screen.getByRole('combobox', { name: 'Quantity for Taco' })).toBeEnabled();
   fireEvent.change(screen.getByLabelText("Quantity for Taco"), { target: { value: "3" } });
   expect(screen.getAllByText("$13.50")).toHaveLength(2);
   expect(await screen.findByRole("link", { name: "Sign in to continue" })).toHaveAttribute("href", "/customer/login");

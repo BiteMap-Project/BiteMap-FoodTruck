@@ -30,10 +30,10 @@ export default function ResponsiveNavigation({ children }: { children: ReactNode
 
   return <>
     <button ref={trigger} className="discover-mobile-menu-button" type="button"
-      aria-haspopup="dialog" aria-expanded={open} aria-controls="discover-mobile-menu"
+      aria-label="Menu" aria-haspopup="dialog" aria-expanded={open} aria-controls="discover-mobile-menu"
       onClick={() => setOpen(true)}>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
-      Menu
+      <span className="customer-menu-label">Menu</span>
     </button>
     <dialog ref={dialog} id="discover-mobile-menu" className="discover-mobile-drawer"
       aria-labelledby="discover-mobile-menu-title" onClose={() => setOpen(false)}

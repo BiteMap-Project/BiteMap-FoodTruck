@@ -39,7 +39,7 @@ it('requires explicit confirmation, sends version and CSRF, and updates status',
   expect(write.headers['X-CSRF-TOKEN']).toBe('test');
 });
 it.each(['ACCEPTED','READY','COMPLETED','CANCELLED'])('hides cancellation for %s',async status => {
-  current.status=status; open(); await screen.findByText('Order #42 · Truck');
+  current.status=status; open(); await screen.findByRole('heading', { name: status === 'CANCELLED' ? 'Order cancelled' : 'Order #42', level: 1 });
   expect(screen.queryByRole('button',{name:'Cancel order'})).not.toBeInTheDocument();
 });
 it('refreshes on a conflict without automatically retrying cancellation', async () => {

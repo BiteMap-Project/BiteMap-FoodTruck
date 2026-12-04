@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import TruckAvailabilityBadge from "./TruckAvailabilityBadge";
+import RatingBadge from "../features/reviews/RatingBadge";
 import type { Stop } from "../services/stops";
 import { formatDistance, formatStopTime } from "../features/discover/format";
 import { ClockIcon, NavigationIcon, PinIcon } from "./icons";
@@ -16,6 +17,7 @@ function StopCard({ stop, stale = false, selected = false, onShowMap }: { stop: 
         <FavoriteButton vendorId={stop.vendor.id} vendorName={stop.vendor.name} />
       </div>
       <TruckAvailabilityBadge vendorId={stop.vendor.id} availability={stop.vendor.availability} stopId={stop.stopId} stale={stale} />
+      <RatingBadge vendorId={stop.vendor.id} averageRating={stop.vendor.averageRating} reviewCount={stop.vendor.reviewCount} />
       <p className="chip">{stop.vendor.category}</p>
       <p className="card-line">
         <PinIcon />

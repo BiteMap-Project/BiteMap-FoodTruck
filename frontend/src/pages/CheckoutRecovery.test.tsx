@@ -44,8 +44,23 @@ it('hides the old snapshot and blocks recovery for a different account', () => {
   open(8);
   expect(screen.getByRole('alert')).toHaveTextContent('account that started checkout');
   expect(screen.queryByText('Original private truck')).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Back to menu' })).not.toBeInTheDocument();
+  expect(screen.queryByText('2 items')).not.toBeInTheDocument();
   expect(screen.queryByRole('button',{name:'Recover order'})).not.toBeInTheDocument();
   expect(fetchMock.mock.calls.filter(([url]) => url === '/api/customer/orders')).toHaveLength(0);
+});
+it('keeps the saved quantity and does not direct recovery to a different pickup stop', async () => {
+  fetchMock.mockResolvedValue(response(200, {
+    stopId: 11, venueName: 'New stop', address: 'New address', latitude: 34.24, longitude: -118.53,
+    startsAt: '2026-01-01T00:00:00Z', endsAt: '2099-01-01T00:00:00Z', timeZone: 'America/Los_Angeles',
+  }));
+  open(7);
+  expect(await screen.findByText(/Recovery uses your original pickup stop/)).toBeInTheDocument();
+  expect(screen.getByText('2 items')).toBeInTheDocument();
+  expect(screen.queryByText('New stop')).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Get directions' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Add items' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Recover order' })).toBeEnabled();
 });
 it('keeps recovery available after a retry fails, without unlocking edits', async () => {
   fetchMock.mockImplementation(async(url:string) => {

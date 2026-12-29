@@ -2,11 +2,13 @@ import ActionError from "../components/ActionError";
 import { EmptyState, ErrorState } from "../components/StatusViews";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { cartTotal, clearCart, readCart, setCartQuantity } from "../features/cart/cart";
+import { cartItemCount, cartTotal, clearCart, readCart, setCartQuantity } from "../features/cart/cart";
 import "./cart.css";
 import { useAuth } from "../auth/authState";
 import { createCustomerOrder } from "../services/orders";
-import { PickupLocation } from "../features/orders/PickupLocation";
+import { PinIcon } from "../components/icons";
+import { directionsUrl } from "../features/discover/directions";
+import { formatStopTime } from "../features/discover/format";
 import { usePickupStop } from "../features/orders/usePickupStop";
 import { readCheckoutAttempt } from '../features/cart/checkoutAttempt';
 import { useCheckoutLock } from '../features/cart/useCheckoutLock';
@@ -26,6 +28,7 @@ function CartContent() {
   const attempt = locked ? readCheckoutAttempt() : null;
   const recoveryBlocked = locked && (!attempt || attempt.accountId !== account?.id);
   const cart = recoveryBlocked ? null : attempt?.cart ?? draft;
+  const itemCount = cartItemCount(cart);
   const mounted = useRef(true);
   const submittingRef = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -69,50 +72,108 @@ function CartContent() {
     }
   }
 
-  return <div className="cart-site">
-    <nav className="customer-page-links" aria-label="Page navigation"><Link to="/trucks">Browse trucks</Link></nav>
-    <main className="cart-page" ref={pageRef}>
-      <p className="cart-eyebrow">PICKUP ORDER</p>
-      <h1>Your cart</h1>
+  return <div className="cart-site cart-screen">
+    <main className="cart-page cart-review" ref={pageRef}>
+      <Link className="cart-back" to={cart ? `/trucks/${cart.vendorId}` : "/trucks"}>
+        <span aria-hidden="true">←</span> <span>{cart ? "Back to menu" : "Browse trucks"}</span>
+      </Link>
+      <div className="cart-heading">
+        <h1>Your cart</h1>
+        {cart && <span>{itemCount} {itemCount === 1 ? "item" : "items"}</span>}
+      </div>
       <p className="a11y-only" role="status">{submitting ? 'Submitting your order. Please wait.' : cartMessage}</p>
-      {recoveryBlocked ? <ErrorState title="Checkout needs recovery" message="Sign in with the account that started checkout to recover its order. If recovery data is unavailable, check My orders and contact support before starting another order. Do not clear browser storage."><Link to="/customer/login">Customer sign in</Link></ErrorState>
+      {recoveryBlocked ? <ErrorState title="Checkout needs recovery" message="Sign in with the account that started checkout to recover its order. If recovery data is unavailable, check My orders and contact support before starting another order. Do not clear browser storage."><Link to="/customer/login" state={{ returnTo: "/cart" }}>Customer sign in</Link></ErrorState>
       : !cart ? <EmptyState announce={false} title="Your cart is empty." hint="Choose an available item from a truck menu to get started."><Link className="cart-primary" to="/trucks">Find a food truck</Link></EmptyState> : <>
-        {locked && <section className="cart-pickup" role="status"><h2>Recover your checkout</h2><p>Your original items and pickup stop are saved. The order may already exist. Recover it before changing your cart; recovery uses the same order reference.</p></section>}
-        <section className="cart-summary" aria-labelledby="cart-truck"><div><p>Ordering from</p><h2 id="cart-truck">{cart.vendorName}</h2></div><Link to={`/trucks/${cart.vendorId}`}>Add more items</Link></section>
-        <ul className="cart-items">
-          {cart.items.map((item) => <li key={item.id}>
-            <div><h3>{item.name}</h3><p>{dollars.format(item.price)} each</p></div>
-            <label className="cart-quantity"><span className="a11y-only">Quantity for {item.name}</span><select data-cart-quantity={item.id} disabled={locked || submitting} value={item.quantity} onChange={(event) => { setCart(setCartQuantity(item.id, Number(event.target.value))); setCartMessage(`${item.name} quantity updated to ${event.target.value}.`); }}>{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((quantity) => <option key={quantity} value={quantity}>{quantity}</option>)}</select></label>
-            <strong>{dollars.format(item.price * item.quantity)}</strong>
-            <button disabled={locked || submitting} className="cart-remove-item" type="button" aria-label={`Remove ${item.name}`} title="Remove item" onClick={() => removeItem(item.id, item.name)}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></svg>
-            </button>
-          </li>)}
-        </ul>
-        <section className="cart-total"><span>Estimated total</span><strong>{dollars.format(cartTotal(cart))}</strong></section>
-        <section className={`cart-pickup ${stop.error ? "is-error" : stop.pickup ? "is-active" : "is-unavailable"}`} aria-label="Pickup availability">
-          {stop.pickup ? <PickupLocation pickup={stop.pickup} /> : <div className="cart-pickup-message">
-            <span className="cart-pickup-icon" aria-hidden="true">{stop.loading ? "…" : stop.error ? "!" : "×"}</span>
-            <div>
-              <p className="cart-pickup-label">Pickup availability</p>
-              {stop.loading ? <p role="status">Checking current pickup location…</p>
-                : stop.error ? <p role="alert">{stop.error}</p>
-                : <p role="status">No active pickup stop. You can keep browsing, but this truck is not accepting orders right now.</p>}
-            </div>
-          </div>}
-          {stop.pickup?.acceptanceMinutes != null && <div className="cart-acceptance-notice">
-            <strong>Time to accept your order</strong>
-            <p>This truck may take up to {stop.pickup.acceptanceMinutes} minutes to accept your order, but no later than pickup closing time.</p>
-            <p>Preparation time is separate. If the truck does not accept by the saved deadline, your order automatically cancels. Your exact deadline is shown after checkout.</p>
-          </div>}
-          <button className="cart-pickup-refresh" type="button" disabled={stop.loading || submitting} onClick={stop.refresh}>Refresh pickup details</button>
+        <CartPickupSummary vendorName={cart.vendorName} stop={stop} savedStopId={attempt?.pickupStopId} submitting={submitting} />
+
+        <section aria-labelledby="cart-items-heading">
+          <div className="cart-items-heading">
+            <h2 id="cart-items-heading">Your items</h2>
+            {!locked && !submitting && <Link to={`/trucks/${cart.vendorId}`}><span aria-hidden="true">+</span> <span>Add items</span></Link>}
+          </div>
+          <div className="cart-columns" aria-hidden="true"><span>Qty</span></div>
+          <ul className="cart-lines">
+            {cart.items.map(item => <li key={item.id}>
+              <div><h3>{item.name}</h3><p>{dollars.format(item.price)} each</p></div>
+              <label className="cart-quantity">
+                <span className="a11y-only">Quantity for {item.name}</span>
+                <select data-cart-quantity={item.id} disabled={locked || submitting} value={item.quantity}
+                  onChange={event => {
+                    setCart(setCartQuantity(item.id, Number(event.target.value)));
+                    setCartMessage(`${item.name} quantity updated to ${event.target.value}.`);
+                  }}>
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(quantity => <option key={quantity} value={quantity}>{quantity}</option>)}
+                </select>
+              </label>
+              <strong>{dollars.format(item.price * item.quantity)}</strong>
+              <button disabled={locked || submitting} className="cart-remove-item" type="button" aria-label={`Remove ${item.name}`} title="Remove item" onClick={() => removeItem(item.id, item.name)}>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></svg>
+              </button>
+            </li>)}
+          </ul>
         </section>
-        <p className="cart-note">Your order total is calculated using current menu prices when you place your order. No online payment is collected here.</p>
-        {account
-          ? <><p className="cart-signed-in">Signed in as {account.displayName}</p>{<ActionError className="cart-order-error" message={orderError}/>}<button className="cart-checkout" type="button" disabled={submitting || (!attempt && (stop.loading || !stop.pickup))} onClick={placeOrder}>{submitting ? "Placing order…" : attempt ? "Recover order" : "Place pickup order"}</button></>
-          : <Link className="cart-checkout cart-checkout-link" to="/customer/login" state={{ returnTo: "/cart" }}>Sign in to continue</Link>}
-        <button disabled={locked || submitting} className="cart-clear" type="button" onClick={() => { focusAfterRemoval.current = 'empty'; clearCart(); setCart(null); setCartMessage('Your cart was cleared.'); }}>Clear cart</button>
+
+        <section className="cart-payment" aria-label="Checkout">
+          <div className="cart-estimate"><span>Estimated total</span><strong>{dollars.format(cartTotal(cart))}</strong></div>
+          {attempt && !submitting && !orderError && <div className="cart-recovery" role="status">
+            <h2>Recover your checkout</h2>
+            <p>Your order may already be placed. Recover it using the same items, pickup stop and order reference.</p>
+          </div>}
+          {account ? <>
+            <ActionError className={attempt ? "cart-order-error cart-recovery" : "cart-order-error"} message={orderError} />
+            <button className="cart-checkout" type="button" disabled={submitting || (!attempt && (stop.loading || !stop.pickup))} onClick={placeOrder}>
+              {submitting ? "Placing order…" : attempt ? "Recover order" : "Place pickup order"}
+            </button>
+          </> : <Link className="cart-checkout" to="/customer/login" state={{ returnTo: "/cart" }}>Sign in to continue</Link>}
+          <p>Final prices are confirmed at checkout. No online payment is collected.</p>
+        </section>
+        <div className="cart-footer">
+          {account && <p>Signed in as {account.displayName}</p>}
+          <button disabled={locked || submitting} className="cart-clear" type="button" onClick={() => { focusAfterRemoval.current = 'empty'; clearCart(); setCart(null); setCartMessage('Your cart was cleared.'); }}>Clear cart</button>
+        </div>
       </>}
     </main>
   </div>;
+}
+
+function CartPickupSummary({ vendorName, stop, savedStopId, submitting }: {
+  vendorName: string;
+  stop: ReturnType<typeof usePickupStop>;
+  savedStopId?: number;
+  submitting: boolean;
+}) {
+  const { pickup, loading, error, refresh } = stop;
+  const directions = pickup && directionsUrl(pickup.latitude, pickup.longitude);
+  const changedStop = savedStopId != null && pickup && pickup.stopId !== savedStopId;
+  return <section className="cart-summary" aria-labelledby="cart-truck">
+    <div className="cart-truck">
+      <p>Ordering from</p>
+      <h2 id="cart-truck">{vendorName}</h2>
+    </div>
+    <div className="cart-stop" role="group" aria-label="Pickup availability">
+      <PinIcon />
+      <div>
+        {loading ? <p role="status">Checking current pickup location…</p>
+          : changedStop ? <p role="status">The current stop has changed. Recovery uses your original pickup stop.</p>
+          : error ? <p role="alert">{error}</p>
+          : !pickup ? <p role="status">No active pickup stop. {savedStopId != null ? "You can still recover your order." : "This truck is not accepting orders right now."}</p>
+          : <>
+            <strong>{pickup.venueName}</strong>
+            <p>{pickup.address}</p>
+            <p>{formatStopTime(pickup.startsAt, pickup.endsAt, pickup.timeZone)}<span className="a11y-only"> ({pickup.timeZone})</span></p>
+            <p className="cart-hours-note">Serving hours, not a ready time.</p>
+          </>}
+      </div>
+      <div className="cart-stop-actions">
+        {directions && !changedStop && <a href={directions} target="_blank" rel="noopener noreferrer"><span>Get directions</span><span aria-hidden="true">↗</span></a>}
+        <button type="button" disabled={loading || submitting} onClick={refresh} aria-label="Refresh pickup details">
+          {pickup ? "Refresh" : "Refresh pickup details"}
+        </button>
+      </div>
+    </div>
+    {!changedStop && pickup?.acceptanceMinutes != null && <details className="cart-acceptance-notice">
+      <summary>This truck may take up to {pickup.acceptanceMinutes} minutes to accept your order, but no later than pickup closing time.</summary>
+      <p>Preparation time is separate. If the truck misses the deadline, your order automatically cancels. You’ll see the exact deadline after checkout.</p>
+    </details>}
+  </section>;
 }

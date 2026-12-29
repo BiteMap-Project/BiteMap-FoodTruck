@@ -31,11 +31,15 @@ it("reviews items, updates quantity and calculates the total", async () => {
   addCartItem(4, "Taco Truck", { id: 8, name: "Taco", price: 4.5 });
   render(<MemoryRouter><CartPage /></MemoryRouter>);
   expect(screen.getByRole("heading", { name: "Taco Truck" })).toBeInTheDocument();
-  expect(screen.getByText("Your order total is calculated using current menu prices when you place your order. No online payment is collected here.")).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Checkout" })).toHaveTextContent("Final prices are confirmed at checkout. No online payment is collected.");
+  expect(screen.getByRole("link", { name: "Back to menu" })).toHaveAttribute("href", "/trucks/4");
+  expect(screen.getByRole("link", { name: "Add items" })).toHaveAttribute("href", "/trucks/4");
+  expect(screen.getByText("1 item")).toBeInTheDocument();
   expect(screen.queryByText(/when ordering is connected/i)).not.toBeInTheDocument();
   expect(screen.getByText('Quantity for Taco')).toHaveClass('a11y-only');
   expect(screen.getByRole('combobox', { name: 'Quantity for Taco' })).toBeEnabled();
   fireEvent.change(screen.getByLabelText("Quantity for Taco"), { target: { value: "3" } });
+  expect(screen.getByText("3 items")).toBeInTheDocument();
   expect(screen.getAllByText("$13.50")).toHaveLength(2);
   expect(await screen.findByRole("link", { name: "Sign in to continue" })).toHaveAttribute("href", "/customer/login");
 });
@@ -56,7 +60,39 @@ it("recognizes a signed-in customer without changing the cart", async () => {
 
   expect(await screen.findByText("Signed in as Casey")).toBeInTheDocument();
   await waitFor(() => expect(screen.getByRole("button", { name: "Place pickup order" })).toBeEnabled());
+  expect(screen.queryByRole("heading", { name: "Recover your checkout" })).not.toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Taco Truck" })).toBeInTheDocument();
+});
+
+it("shows the pending action without asking for recovery until the response is lost", async () => {
+  addCartItem(4, "Taco Truck", { id: 8, name: "Taco", price: 4.5 });
+  let loseResponse!: () => void;
+  const pending = new Promise<Response>((_, reject) => {
+    loseResponse = () => reject(new TypeError("Lost response"));
+  });
+  fetchMock.mockImplementation(async (url: string) => {
+    if (url === "/api/auth/me") return response(200, { id: 7, displayName: "Casey", roles: ["ROLE_CUSTOMER"] });
+    if (url.endsWith("/pickup-stop")) return response(200, {
+      stopId: 9, venueName: "Campus", address: "18111 Nordhoff St", latitude: 34.24, longitude: -118.53,
+      startsAt: "2026-01-01T00:00:00Z", endsAt: "2099-01-01T00:00:00Z", timeZone: "America/Los_Angeles",
+    });
+    if (url === "/api/auth/csrf") return response(200, { headerName: "X-CSRF-TOKEN", token: "token" });
+    if (url === "/api/customer/orders") return pending;
+    return response(500);
+  });
+  render(<MemoryRouter><CartPage /></MemoryRouter>);
+  const place = await screen.findByRole("button", { name: "Place pickup order" });
+  await waitFor(() => expect(place).toBeEnabled());
+  fireEvent.click(place);
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/customer/orders", expect.anything()));
+  expect(screen.getByRole("button", { name: "Placing order…" })).toBeDisabled();
+  expect(screen.getByLabelText("Quantity for Taco")).toBeDisabled();
+  expect(screen.queryByText("Recover your checkout")).not.toBeInTheDocument();
+  loseResponse();
+  expect(await screen.findByRole("button", { name: "Recover order" })).toBeEnabled();
+  expect(screen.getByRole("alert")).toHaveFocus();
+  expect(screen.getAllByText(/may already be placed/i)).toHaveLength(1);
+  expect(screen.getByLabelText("Quantity for Taco")).toBeDisabled();
 });
 
 it("removes the final item", () => {

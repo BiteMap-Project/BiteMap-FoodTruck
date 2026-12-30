@@ -47,7 +47,7 @@ it("publishes a rating and comment once and refreshes the summary",async()=>{
   fireEvent.click(screen.getByRole("button",{name:"Publish review"}));
   expect(await screen.findByText("Your review has been saved.")).toBeInTheDocument();
   expect(screen.queryByLabelText("Your experience")).not.toBeInTheDocument();
-  expect(screen.getByRole("button",{name:"Edit your review"})).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole("button", { name: "Edit your review" })).toHaveFocus());
   expect(saveReview).toHaveBeenCalledExactlyOnceWith(9,7,5,"Great tacos",-1);
   expect(await screen.findByText("Great tacos",{selector:"p"})).toBeInTheDocument();
   expect(screen.getAllByText("5.0 / 5 · 1 review").length).toBe(2);
@@ -80,8 +80,7 @@ it("requires reload after an uncertain save and focuses the error",async()=>{
   fireEvent.click(screen.getByRole("radio",{name:/5 stars/}));
   fireEvent.change(screen.getByLabelText("Your experience"),{target:{value:"Great tacos"}});
   fireEvent.click(screen.getByRole("button",{name:"Publish review"}));
-  const error=await screen.findByRole("alert");
-  expect(error).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
   expect(screen.getByRole("button",{name:"Publish review"})).toBeDisabled();
   expect(screen.getByRole("button",{name:"Reload your review (discard draft)"})).toBeEnabled();
 });

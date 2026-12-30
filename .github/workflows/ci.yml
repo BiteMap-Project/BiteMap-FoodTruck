@@ -58,6 +58,37 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  mobile:
+    name: Mobile checks and iOS/Android bundles
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - name: Check out mobile source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: /mobile/
+          sparse-checkout-cone-mode: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - name: Check Expo SDK dependency compatibility
+        run: npm run check:expo
+      - name: Export production JavaScript bundles for iOS and Android
+        run: npm run export:ci
+
   backend:
     name: Backend build and tests
     runs-on: ubuntu-24.04

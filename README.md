@@ -194,8 +194,9 @@ cd Backend
 ./mvnw verify
 ```
 
-GitHub Actions runs the frontend and backend checks for pull requests targeting
-`main` and for pushes to `main`. See [.github/workflows/ci.yml](.github/workflows/ci.yml).
+[GitHub Actions](.github/workflows/ci.yml) runs frontend, backend, browser
+ordering and [mobile checks](mobile/README.md#verify) on pull requests targeting
+`main`, pushes to `main` and manual runs.
 
 ## Database and DBeaver
 
@@ -225,6 +226,7 @@ token, and then register or sign in within the same browser session.
 
 Useful documentation:
 
+- [Mobile backend integration strategy and roadmap](docs/mobile-backend-integration.md)
 - [Vendor discovery API](docs/vendor-api.md)
 - [Active-stop pickup ordering](docs/active-stop-pickup.md)
 - [Customer cart](docs/customer-cart.md)

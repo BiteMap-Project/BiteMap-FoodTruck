@@ -1,6 +1,6 @@
 # BiteMap Mobile — Backend Integration Strategy
 
-**Status: proposal for team review.** The Spring Boot and web baseline is commit `41c1516`. The [Expo preview](../mobile/README.md) still uses four sample stops. This document describes the intended integration, not a deployed mobile service.
+**Status: public discovery integrated locally.** The [Expo app](../mobile/README.md) reads schedules from Spring Boot. Protected flows and public deployment remain proposals, not deployed services.
 
 Use the existing Spring Boot REST API and PostgreSQL database for both the React website and the React Native app. Keep checkout, pricing, availability and authorization in Spring Boot so both clients follow the same rules.
 
@@ -81,10 +81,10 @@ This inventory distinguishes existing web and backend functionality from work st
 | Customer registration | ✅ Available | Connect registration |
 | Customer login | ✅ Available | Adapt authentication |
 | Password recovery | ✅ Available | Mobile recovery flow |
-| Search food trucks | ✅ Available | Connect search |
+| Search food trucks | ✅ Available | Connected via public stop search |
 | Nearby truck discovery | ✅ Available | Location permissions and UI |
-| Truck schedules | ✅ Available | Display schedules |
-| Truck availability | ✅ Available | Connect availability |
+| Truck schedules | ✅ Available | Connected, with stop-local hours |
+| Truck availability | ✅ Available | Connected for each scheduled stop |
 | Menu and pricing | ✅ Available | Native menu interface |
 | Menu images | ✅ Available | Native image display |
 | Favorites | ✅ Available | Connect API |
@@ -101,9 +101,7 @@ This inventory distinguishes existing web and backend functionality from work st
 | Mobile-specific CI | [Mobile job configured](../.github/workflows/ci.yml) | [Verify locally](../mobile/README.md#verify) and check the pull request run |
 | Public production API hosting | ⚠️ Not established in inspected setup | Deployment configuration |
 
-Our current Expo application is still using four sample truck stops. It does not communicate with Spring Boot yet.
-
-See the [mobile README](../mobile/README.md) and [sample truck data](../mobile/src/features/discovery/stops.ts).
+See the [mobile setup](../mobile/README.md#api-settings), [public GET client](../mobile/src/api/client.ts) and [validated stop contract](../mobile/src/features/discovery/stops.ts).
 
 Our biggest challenge is not building more business APIs. It is integrating the existing ones correctly.
 
@@ -532,19 +530,7 @@ The business functionality can be reused, but these protected APIs currently req
 
 ## 6. Discovery example
 
-Currently, our discovery page looks up sample data stored inside the mobile project.
-
-```text
-Discovery Screen
-       │
-       ▼
-  sampleStops
-       │
-       ▼
-  Four fake trucks
-```
-
-After integration:
+The mobile list uses the same public schedule as the website, without the web proxy:
 
 ```text
 Discovery Screen
@@ -570,7 +556,7 @@ Discovery Screen
 
 Suppose a customer searches for Spicy Food.
 
-Our mobile application could send:
+Our mobile application sends a request like:
 
 ```http
 GET /api/vendor-stops?q=Spicy%20Food&page=0&size=20
@@ -608,7 +594,7 @@ A simplified illustrative response would look like:
 }
 ```
 
-The mobile application converts this response into our truck cards and map markers.
+The app validates the full schedule fields it uses, including start, end and server timestamps omitted from this example. The native map and accessible stop list use the same results page. Selecting a stop by its ID keeps different visits by the same truck distinct.
 
 ### Scheduled hours versus ordering availability
 
@@ -969,9 +955,10 @@ Local HTTP may require development-specific network configuration. We should not
 
 ### Environment configuration
 
-We would introduce an environment variable such as:
+Configure public values as described in [mobile API settings](../mobile/README.md#api-settings). For example:
 
 ```dotenv
+EXPO_PUBLIC_APP_ENV=staging
 EXPO_PUBLIC_API_URL=https://api-staging.bitemap.example
 ```
 
@@ -1161,31 +1148,34 @@ Start with mobile CI and read-only discovery against an isolated development bac
 
 **Deliverables:**
 
-- [ ] Centralized API configuration.
-- [ ] Separate development, staging and production settings.
-- [ ] iOS and Android local connectivity.
-- [ ] Typed HTTP requests.
-- [ ] Request cancellation and timeouts.
-- [ ] Standard error handling.
-- [ ] Runtime response validation.
-- [ ] Automated tests.
+- [x] Centralized API configuration.
+- [x] Separate development, staging and production settings (hosting still needed).
+- [x] iOS and Android local connectivity.
+- [x] Typed public GET requests.
+- [x] Request cancellation and timeouts.
+- [x] Standard error handling.
+- [x] Runtime response validation.
+- [x] Automated tests.
 - [x] Configure mobile CI checks.
 
 #### Story 2 — Replace sample truck stops with real backend data
 
 **Deliverables:**
 
-- [ ] Connect `GET /api/vendor-stops`.
-- [ ] Display actual truck names.
-- [ ] Display actual pickup locations.
-- [ ] Display real scheduled hours.
-- [ ] Display server-calculated ordering availability.
-- [ ] Implement search and pagination.
-- [ ] Add loading, offline, empty and error states.
-- [ ] Verify on both iOS and Android.
-- [ ] Confirm the existing website remains unaffected.
+- [x] Connect `GET /api/vendor-stops`.
+- [x] Display actual truck names.
+- [x] Display actual pickup locations.
+- [x] Display real scheduled hours.
+- [x] Display server-calculated ordering availability.
+- [x] Implement search and pagination.
+- [x] Add loading, offline, empty and error states.
+- [x] Verify local connectivity and schedule updates on iOS Simulator and Android Emulator.
+- [x] Run the existing website build, frontend tests and browser journeys against PostgreSQL.
 
 ### Acceptance test: one schedule, two phones
+
+The simulator check used a disposable API and a direct test-data update. Run the
+following operator-driven check against a shared test environment before release.
 
 1. Create a Spicy Food stop on the operator website in the test environment.
 

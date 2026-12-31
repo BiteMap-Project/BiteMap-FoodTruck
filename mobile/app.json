@@ -5,7 +5,15 @@
     "version": "0.1.0",
     "scheme": "bitemap",
     "userInterfaceStyle": "automatic",
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router",
+      ["expo-location", {
+        "locationWhenInUsePermission": "Show your position on the map and the distance to your selected food truck.",
+        "locationAlwaysPermission": false,
+        "locationAlwaysAndWhenInUsePermission": false,
+        "motionUsagePermission": false
+      }]
+    ],
     "experiments": { "typedRoutes": true }
   }
 }

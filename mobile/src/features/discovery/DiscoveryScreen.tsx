@@ -1,114 +1,121 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useState } from 'react';
-import { Keyboard, Pressable, ScrollView, Text, TextInput, useColorScheme, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { filterStops, sampleStops } from './stops';
-import { colors, styles as s } from './theme';
+import { Navigation, SearchBar } from './ExploreChrome';
+import { Notice, SavedList, StopList } from './StopList';
+import { StopMap } from './StopMap';
+import { TruckCard } from './TruckCard';
+import { selectedStop, visibleStops } from './stops';
+import { feedback, ui, usePalette } from './theme';
+import { usePosition } from './usePosition';
+import { useSaved } from './useSaved';
+import { useStops } from './useStops';
 
 export default function DiscoveryScreen() {
-  const c = colors[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  const c = usePalette();
+  const { height, width } = useWindowDimensions();
+  const landscape = width > height;
   const [query, setQuery] = useState('');
-  const [focused, setFocused] = useState(false);
-  const [servingOnly, setServingOnly] = useState(false);
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const results = filterStops(sampleStops, query, servingOnly);
+  const [now, setNow] = useState(false);
+  const [id, setId] = useState<number | null>(null);
+  const [page, setPage] = useState(0);
+  const [panel, setPanel] = useState<'stops' | 'saved'>();
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const location = usePosition();
+  const saved = useSaved();
+  const results = useStops(query, page);
+  const { data } = results;
+  const { items, hasNext } = data ? visibleStops(data, now) : { items: [], hasNext: false };
+  const selected = data && selectedStop(items, id, data.evaluatedAt);
+  const campus = !!selected && Math.abs(selected.latitude - 34.24) < 0.008 &&
+    Math.abs(selected.longitude + 118.5291) < 0.009;
 
-  function filter(text: string, serving: boolean) {
-    setQuery(text);
-    setServingOnly(serving);
-    setExpanded(null);
+  function select(stopId: number) {
+    Keyboard.dismiss();
+    setId(stopId);
+    setPanel(undefined);
   }
 
+  function changePage(next: number) {
+    Keyboard.dismiss();
+    setPage(next);
+    setId(null);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }
+
+  function search(text: string, onlyNow: boolean) {
+    setQuery(text);
+    setNow(onlyNow);
+    setPage(0);
+    setId(null);
+  }
+
+  function showStops() {
+    Keyboard.dismiss();
+    setPanel('stops');
+  }
+
+  const notice = !selected && <Notice results={results} filtered={!!query || now || page > 0}
+    reset={() => { Keyboard.dismiss(); search('', false); }} />;
+
   return (
-    <SafeAreaView style={[s.safe, { backgroundColor: c.canvas }]}>
-      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={s.page}>
-        <View style={[s.row, s.wrap]}>
-          <View style={s.row}>
-            <View style={[s.pin, { backgroundColor: c.accent }]}>
-              <Feather name="map-pin" color={c.canvas} size={23} accessible={false} />
+    <SafeAreaView edges={['left', 'right']} style={[ui.fill, { backgroundColor: c.canvas }, landscape && s.landscape]}>
+      <View style={ui.fill}>
+        <StopMap items={items} selected={selected} onSelect={select} location={location} compact={landscape} />
+        <SearchBar compact={landscape} campus={campus} filtered={now} query={query}
+          onChange={text => search(text, now)} onShowStops={showStops} />
+      </View>
+      <View style={[!landscape ? s.sheet : s.side, { backgroundColor: c.canvas }]}>
+        <View style={[s.container, landscape && ui.fill]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="See all stops and hours"
+            style={s.handle} hitSlop={{ top: 14, bottom: 4 }} onPress={showStops}>
+            <View style={s.grip} />
+          </Pressable>
+          <ScrollView keyboardShouldPersistTaps="handled" bounces={false}
+            style={landscape ? ui.fill : { maxHeight: height * 0.34 }}>
+            {selected && data ? (
+              <TruckCard stop={selected} at={data.evaluatedAt} saved={saved}
+                position={location.position} showStops={showStops} />
+            ) : notice}
+          </ScrollView>
+          <Navigation onExplore={showStops} onSaved={() => { Keyboard.dismiss(); setPanel('saved'); }} />
+        </View>
+      </View>
+
+      <Modal visible={!!panel} presentationStyle="pageSheet" onRequestClose={() => setPanel(undefined)}
+        supportedOrientations={['portrait', 'landscape']}>
+        <SafeAreaView style={[ui.fill, { backgroundColor: c.canvas }]}>
+          <View style={[s.container, ui.fill, { paddingHorizontal: 18 }]}>
+            <View style={[ui.row, ui.spread]}>
+              <Text accessibilityRole="header" style={[ui.title, ui.fill, { color: c.ink }]}>
+                {panel === 'saved' ? 'Saved trucks' : 'Truck stops'}
+              </Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close" style={feedback} onPress={() => setPanel(undefined)}>
+                <Feather name="x" size={26} color={c.ink} />
+              </Pressable>
             </View>
-            <Text style={[s.logo, { color: c.ink }]}>BiteMap<Text style={{ color: c.accent }}>.</Text></Text>
-          </View>
-          <Text style={[s.preview, { color: c.accent, backgroundColor: c.tint }]}>Sample data</Text>
-        </View>
-        <Text accessibilityRole="header" style={[s.title, { color: c.ink }]}>Near CSUN</Text>
-        <View style={[s.row, s.search, { borderColor: focused ? c.accent : c.outline, backgroundColor: c.field }]}>
-          <Feather name="search" size={21} color={c.muted} accessible={false} />
-          <TextInput
-            accessibilityLabel="Search trucks, cuisines or pickup spots"
-            placeholder="Trucks, cuisines or stops"
-            placeholderTextColor={c.muted}
-            style={[s.grow, s.input, { color: c.ink }]}
-            returnKeyType="search"
-            autoCorrect={false}
-            value={query}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            onChangeText={text => filter(text, servingOnly)}
-          />
-          {query.length > 0 && (
-            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => filter('', servingOnly)}
-              style={({ pressed }) => [s.action, pressed && s.pressed]}>
-              <Feather name="x" size={21} color={c.ink} accessible={false} />
-            </Pressable>
-          )}
-        </View>
-        <View style={[s.row, s.wrap, s.filters]}>
-          {['All stops', 'Serving now'].map((label, index) => {
-            const serving = index === 1;
-            const selected = serving === servingOnly;
-            return (
-              <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected }}
-                onPress={() => { Keyboard.dismiss(); filter(query, serving); }}
-                style={({ pressed }) => [s.action, s.chip, {
-                  borderColor: selected ? c.selected : c.outline,
-                  backgroundColor: selected ? c.selected : c.canvas,
-                }, pressed && s.pressed]}>
-                <Text style={[s.chipText, { color: selected ? c.selectedText : c.ink }]}>{label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        {results.length === 0 && (
-          <View style={s.empty}>
-            <Text accessibilityLiveRegion="polite" style={[s.name, { color: c.ink }]}>No matching stops</Text>
-            <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); filter('', false); }}
-              style={({ pressed }) => [s.action, { alignSelf: 'flex-start' }, pressed && s.pressed]}>
-              <Text style={[s.chipText, { color: c.accent }]}>Clear search and filters</Text>
-            </Pressable>
-          </View>
-        )}
-        {results.map(stop => {
-          const open = expanded === stop.name;
-          return (
-            <View key={stop.name} style={[s.rule, { borderColor: c.line }]}>
-              <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
-                accessibilityHint={open ? 'Hide pickup details' : 'Show pickup details'}
-                onPress={() => { Keyboard.dismiss(); setExpanded(open ? null : stop.name); }}
-                style={({ pressed }) => [s.stop, pressed && s.pressed]}>
-                <View style={[s.row, s.wrap]}>
-                  <Text style={[s.status, { color: stop.serving ? c.active : c.accent }]}>
-                    {stop.serving ? 'Serving now' : 'Later today'}
-                  </Text>
-                  <Text style={[s.status, { color: c.muted }]}>{stop.hours}</Text>
-                </View>
-                <View style={s.row}>
-                  <Text style={[s.name, s.grow, { color: c.ink }]}>{stop.name}</Text>
-                  <Feather name={open ? 'chevron-up' : 'chevron-down'} size={22} color={c.ink} accessible={false} />
-                </View>
-                <Text style={[s.body, { color: c.muted }]}>{stop.cuisine} · {stop.venue}</Text>
-              </Pressable>
-              {open && (
-                <View style={[s.detail, { backgroundColor: c.tint }]}>
-                  <Text style={[s.status, { color: c.ink }]}>Where to pick up</Text>
-                  <Text style={[s.body, { color: c.ink }]}>{stop.pickup}</Text>
-                </View>
+            <ScrollView ref={scroll}>
+              {panel === 'saved' ? <SavedList saved={saved} /> : (
+                <StopList results={results} items={items} selected={selected} select={select}
+                  now={now} filter={value => search(query, value)} page={page} next={hasNext}
+                  changePage={changePage}>{notice}</StopList>
               )}
-            </View>
-          );
-        })}
-      </ScrollView>
+            </ScrollView>
+          </View>
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
+
+const s = StyleSheet.create({
+  sheet: { marginTop: -22, borderTopLeftRadius: 25, borderTopRightRadius: 25, shadowColor: '#30230A',
+    shadowOpacity: 0.13, shadowRadius: 14, shadowOffset: { width: 0, height: -3 }, elevation: 9 },
+  container: { alignSelf: 'center', maxWidth: 620, width: '100%', flexShrink: 1 },
+  handle: { height: 30, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', width: 110 },
+  grip: { height: 4.5, width: 45, backgroundColor: '#BAB8B0', borderRadius: 3 },
+  landscape: { flexDirection: 'row' },
+  side: { width: '48%', justifyContent: 'center' },
+});

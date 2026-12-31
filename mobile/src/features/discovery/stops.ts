@@ -1,31 +1,121 @@
-// Preview only. The eventual API, not the phone clock, determines serving status.
-export const sampleStops = [
-  {
-    name: 'Spicy Food', cuisine: 'Indian', venue: 'CSUN Library Lawn',
-    hours: '11 AM – 2 PM', serving: true,
-    pickup: 'Find the orange truck on the south side of the lawn, facing the library steps.',
-  },
-  {
-    name: 'Taco Mobile', cuisine: 'Mexican', venue: 'Matador Square',
-    hours: '11:30 AM – 3 PM', serving: true,
-    pickup: 'Look for the truck beside the picnic tables at the east end of the square.',
-  },
-  {
-    name: 'Soup Stop', cuisine: 'Soup & sandwiches', venue: 'University Student Union',
-    hours: '3 PM – 6 PM', serving: false,
-    pickup: 'Meet the truck by the entrance to the Plaza del Sol courtyard.',
-  },
-  {
-    name: 'The Coffee Cart', cuisine: 'Coffee & pastries', venue: 'Sierra Quad',
-    hours: '4 PM – 7 PM', serving: false,
-    pickup: 'The cart will be on the paved path next to Sierra Hall.',
-  },
-];
+import { z } from 'zod';
 
-export function filterStops(stops: typeof sampleStops, query: string, servingOnly: boolean) {
-  const term = query.trim().toLowerCase();
-  return stops.filter(stop =>
-    (!servingOnly || stop.serving) &&
-    [stop.name, stop.cuisine, stop.venue].some(field => field.toLowerCase().includes(term))
-  );
+import { ApiError, type PublicApi } from '../../api/client.ts';
+
+// Spring emits Instants with up to nine fractional digits. Native Date needs milliseconds.
+const instant = z.iso.datetime().transform(value => Date.parse(value.replace(/(\.\d{3})\d+Z$/, '$1Z')))
+  .pipe(z.number());
+const text = z.string().trim().min(1);
+const stop = z.object({
+  stopId: z.int(),
+  vendor: z.object({
+    id: z.int(),
+    name: text,
+    category: text,
+    availability: z.object({
+      status: z.enum(['OPEN', 'CLOSING_SOON', 'CLOSED']),
+      stopId: z.int().nullable(),
+      checkedAt: instant,
+      ordersCloseAt: instant.nullable(),
+    }),
+  }),
+  venueName: text,
+  address: text,
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  startsAt: instant,
+  endsAt: instant,
+  timeZone: text,
+  status: z.enum(['scheduled', 'serving']),
+}).refine(item => item.startsAt < item.endsAt);
+
+const pageSize = 20;
+const stopPage = z.object({
+  items: z.array(stop).max(pageSize),
+  evaluatedAt: instant,
+  page: z.int().min(0).max(10000),
+  size: z.literal(pageSize),
+  totalPages: z.int().nonnegative(),
+  totalElements: z.int().nonnegative(),
+}).refine(data => new Set(data.items.map(item => item.stopId)).size === data.items.length);
+
+export type StopPage = z.infer<typeof stopPage>;
+export type Stop = z.infer<typeof stop>;
+export type Point = Pick<Stop, 'latitude' | 'longitude'>;
+
+export async function listStops(api: PublicApi, search: string, page: number, signal: AbortSignal) {
+  const data = await api.get('/api/vendor-stops', stopPage, {
+    q: search.trim(), page: String(page), size: String(pageSize),
+  }, signal);
+  if (data.page !== page) throw new ApiError('invalid-response');
+  return data;
+}
+
+export function visibleStops(data: StopPage, nowOnly: boolean) {
+  // Without coordinates, the API orders by start time. Once a future stop
+  // appears there are no more current stops on subsequent pages.
+  const items = nowOnly ? data.items.filter(item =>
+    item.startsAt <= data.evaluatedAt && data.evaluatedAt < item.endsAt) : data.items;
+  const hasNext = data.page < 10000 && data.page + 1 < data.totalPages && items.length === data.items.length;
+  return { items, hasNext };
+}
+
+export function pickupStatus(item: Stop, evaluatedAt: number) {
+  if (item.startsAt > evaluatedAt) return 'Upcoming';
+  const availability = item.vendor.availability;
+  if (item.endsAt <= evaluatedAt || availability.stopId !== item.stopId || availability.status === 'CLOSED' ||
+      availability.ordersCloseAt === null || availability.ordersCloseAt <= Math.max(evaluatedAt, availability.checkedAt)) {
+    return 'Pickup closed';
+  }
+  return availability.status === 'OPEN' ? 'Pickup open' : 'Pickup closes soon';
+}
+
+export function selectedStop(items: Stop[], id: number | null, at: number) {
+  return items.find(item => item.stopId === id) ?? items.find(item => {
+    const status = pickupStatus(item, at);
+    return status === 'Pickup open' || status === 'Pickup closes soon';
+  }) ?? items[0];
+}
+
+export function cardStatus(stop: Stop, at: number) {
+  const status = pickupStatus(stop, at);
+  const end = stop.vendor.availability.ordersCloseAt;
+  if (status !== 'Pickup open' || end === null) return status;
+  try {
+    const date = new Intl.DateTimeFormat('en-US', { timeZone: stop.timeZone });
+    const time = new Intl.DateTimeFormat('en-US', {
+      timeZone: stop.timeZone, hour: 'numeric', minute: '2-digit',
+      ...(date.format(at) !== date.format(end) && { weekday: 'short' }),
+    }).format(end);
+    return 'Open until ' + time.replace(/:00(?=\s)/, '');
+  } catch {
+    return status;
+  }
+}
+
+export function miles(from: Point, to: Point) {
+  const rad = Math.PI / 180;
+  const a = Math.sin((to.latitude - from.latitude) * rad / 2) ** 2 +
+    Math.cos(from.latitude * rad) * Math.cos(to.latitude * rad) *
+    Math.sin((to.longitude - from.longitude) * rad / 2) ** 2;
+  const distance = 3958.8 * 2 * Math.asin(Math.min(1, Math.sqrt(a)));
+  return distance < 0.1 ? '<0.1 mi' : distance.toFixed(1) + ' mi';
+}
+
+export function scheduledHours({ timeZone, startsAt, endsAt }: Stop) {
+  const format = (zone: string) => {
+    const date = new Intl.DateTimeFormat('en-US', { timeZone: zone, month: 'short', day: 'numeric' });
+    const time = new Intl.DateTimeFormat('en-US', {
+      timeZone: zone, hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+    });
+    const start = date.format(startsAt);
+    const end = date.format(endsAt);
+    return `${start} · ${time.format(startsAt)} – ${start === end ? '' : end + ' · '}${time.format(endsAt)}`;
+  };
+  try {
+    return format(timeZone);
+  } catch {
+    // Older phones may not recognize a newer IANA zone. Never substitute the phone's zone.
+    return format('UTC');
+  }
 }

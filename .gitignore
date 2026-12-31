@@ -6,6 +6,11 @@
 .env.*
 !.env.example
 
+# Local database and file backups
+*.dump
+*.backup
+*.bak
+
 # Frontend generated files
 node_modules/
 dist/

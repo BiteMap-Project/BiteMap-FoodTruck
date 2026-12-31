@@ -90,7 +90,7 @@ it("shows the pending action without asking for recovery until the response is l
   expect(screen.queryByText("Recover your checkout")).not.toBeInTheDocument();
   loseResponse();
   expect(await screen.findByRole("button", { name: "Recover order" })).toBeEnabled();
-  expect(screen.getByRole("alert")).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
   expect(screen.getAllByText(/may already be placed/i)).toHaveLength(1);
   expect(screen.getByLabelText("Quantity for Taco")).toBeDisabled();
 });

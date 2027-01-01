@@ -19,21 +19,25 @@ function thumbnail(name: string) {
   if (/\b(latte|cappuccino)\b/i.test(name)) return 3;
 }
 
-function Photo({ vendor, item, size }: { vendor: number; item: Item; size: number }) {
+type PhotoItem = Pick<Item, 'id' | 'name'> & Partial<Pick<Item, 'hasCustomImage' | 'imagePreset'>>;
+
+export function Photo({ vendor, item, size, square = false }: {
+  vendor: number; item: PhotoItem; size: number; square?: boolean;
+}) {
   const c = usePalette();
   const [failed, setFailed] = useState<string>();
-  const uri = itemPhoto(publicApi, vendor, item);
+  const uri = itemPhoto(publicApi, vendor, { id: item.id, hasCustomImage: !!item.hasCustomImage });
   const tile = thumbnail(item.name);
   const icon = item.imagePreset === 'DRINK' ? 'coffee' : 'shopping-bag';
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={[s.photo, { backgroundColor: c.tint, width: size, height: Math.round(size * 0.86) }]}>
+      style={[s.photo, { backgroundColor: c.tint, width: size, height: square ? size : Math.round(size * 0.86) }]}>
       {uri && failed !== uri ? (
         <Image style={StyleSheet.absoluteFill} source={{ uri }} onError={() => setFailed(uri)} />
       ) : tile !== undefined ? (
         <Image source={tile < 4 ? require('../../../assets/food-categories.jpg') : require('../../../assets/menu-artwork.jpg')}
           style={{ position: 'absolute', width: size * 2, height: size * 2,
-            left: -(tile % 2) * size, top: -(tile % 4 >= 2 ? 1.07 : 0.07) * size }} />
+            left: -(tile % 2) * size, top: -(Math.floor(tile % 4 / 2) + (square ? 0 : 0.07)) * size }} />
       ) : <Feather name={icon} size={28} color={c.accent} />}
     </View>
   );
@@ -45,9 +49,10 @@ type Controls = {
   increase: () => void;
   decrease: () => void;
   disabled: boolean;
+  inCart?: boolean;
 };
 
-export function Quantity({ name, quantity, increase, decrease, disabled }: Controls) {
+export function Quantity({ name, quantity, increase, decrease, disabled, inCart }: Controls) {
   const c = usePalette();
   const locked = disabled || quantity >= maxQuantity;
   const plus = (
@@ -55,7 +60,7 @@ export function Quantity({ name, quantity, increase, decrease, disabled }: Contr
       accessibilityState={{ disabled: locked }} accessibilityLabel={quantity ? 'Increase ' + name + ' quantity' : 'Add ' + name}
       accessibilityHint={quantity >= maxQuantity ? 'Limit of 10 per item' : undefined}
       style={({ pressed }) => [...feedback({ pressed }), locked && ui.muted]} onPress={increase}>
-      <Feather name="plus" color={c.ink} size={quantity ? 21 : 26} />
+      <Feather name="plus" color={c.ink} size={quantity ? 21 : 26} importantForAccessibility="no" />
     </Pressable>
   );
   return (
@@ -64,7 +69,8 @@ export function Quantity({ name, quantity, increase, decrease, disabled }: Contr
       {quantity > 0 && <>
         <Pressable accessibilityRole="button" accessibilityLabel={quantity === 1 ? 'Remove ' + name : 'Decrease ' + name + ' quantity'}
           style={feedback} onPress={decrease}>
-          <Feather name="minus" color={c.ink} size={21} />
+          <Feather name={inCart && quantity === 1 ? 'trash-2' : 'minus'} color={c.ink}
+            size={inCart && quantity === 1 ? 17 : 21} importantForAccessibility="no" />
         </Pressable>
         <Text accessibilityLiveRegion="polite" accessibilityLabel={name + ', quantity ' + quantity + ' of 10'}
           style={[s.count, { color: c.ink }]}>{quantity}</Text>

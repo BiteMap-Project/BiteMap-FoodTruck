@@ -1,21 +1,19 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { publicApi } from '../../api';
 import { mapConfigured } from '../discovery/StopMap';
 import { miles } from '../discovery/stops';
 import { feedback, ui, usePalette } from '../discovery/theme';
 import { add, decrease, matches, maxLines, quote } from './cart';
-import { CartSheet } from './CartSheet';
 import { Dish } from './Dish';
-import { loadMenu, money, pickupMessage, routeId, type Item } from './menu';
+import { money, pickupMessage, routeId, type Item } from './menu';
 import { MenuMap } from './MenuMap';
 import { PickupPanel, Retry, ReviewsPanel } from './Panels';
-import { useShopping } from './Shopping';
-import { useResource } from './useResource';
+import { CartStorageError, useShopping } from './Shopping';
+import { useMenu } from './useMenu';
 
 const tabs = ['Menu', 'Pickup', 'Reviews'] as const;
 type Tab = typeof tabs[number];
@@ -44,11 +42,8 @@ function TruckMenu({ vendorId, requested, back }: { vendorId: number; requested?
   const c = usePalette();
   const { width, height, fontScale } = useWindowDimensions();
   const [tab, setTab] = useState<Tab>('Menu');
-  const params = useLocalSearchParams();
-  const [viewCart, setViewCart] = useState(params.cart === '1');
-  const { preview, location, cart, setCart, failed, retry } = useShopping();
-  const load = useCallback((signal: AbortSignal) => loadMenu(publicApi, vendorId, signal), [vendorId]);
-  const { data, error, busy, refresh, coolingDown } = useResource(load, 30_000);
+  const { preview, location, cart, setCart, openCart } = useShopping();
+  const { data, error, busy, refresh, coolingDown, message } = useMenu(vendorId, requested);
   const truck = data?.truck;
   const current = data?.current;
   const stop = current && (!requested || requested === current.stopId) ? current :
@@ -56,25 +51,13 @@ function TruckMenu({ vendorId, requested, back }: { vendorId: number; requested?
     (!truck || preview.endsAt > truck.availability.checkedAt) ? preview : undefined;
   const sameCart = cart && matches(cart, vendorId, requested ?? current?.stopId ?? cart.stopId) ? cart : null;
   const estimate = sameCart && truck ? quote(sameCart, truck) : null;
-  const [expiredMenu, setExpiredMenu] = useState<typeof data>();
-  const expired = expiredMenu === data;
-
-  useEffect(() => {
-    if (!data?.current) return;
-    const { checkedAt, ordersCloseAt } = data.truck.availability;
-    if (ordersCloseAt === null) return;
-    const timer = setTimeout(() => setExpiredMenu(data), Math.min(ordersCloseAt - checkedAt, 2147483647));
-    return () => clearTimeout(timer);
-  }, [data]);
-
-  const message = !data ? undefined : expired ? 'The pickup window has closed.' : pickupMessage(data, requested);
   const disabled = !current || !!message || cart === undefined;
   const minus = useCallback((id: number) => {
     setCart(previous => decrease(previous ?? null, id));
   }, [setCart]);
   const change = useCallback((item: Item, increment: 1 | -1) => {
     if (increment < 0) return minus(item.id);
-    if (!current || !truck || disabled) return;
+    if (!current || !truck || disabled || pickupMessage(data, requested)) return;
     const destination = { vendorId, vendorName: truck.name, stopId: current.stopId, venueName: current.venueName };
     if (cart && !matches(cart, vendorId, current.stopId)) {
       Alert.alert('Start a new cart?', 'Your cart from ' + cart.vendorName + ' at ' + cart.venueName +
@@ -89,9 +72,8 @@ function TruckMenu({ vendorId, requested, back }: { vendorId: number; requested?
       return;
     }
     setCart(previous => add(previous ?? null, destination, item));
-  }, [cart, current, disabled, minus, setCart, truck, vendorId]);
+  }, [cart, current, data, disabled, minus, requested, setCart, truck, vendorId]);
 
-  if (cart !== undefined && !sameCart && viewCart) setViewCart(false);
   const distance = stop && location.position ? miles(location.position, stop) : null;
   const place = stop?.venueName ?? truck?.location;
   const side = !!stop && mapConfigured && width > height && width >= 720;
@@ -156,27 +138,15 @@ function TruckMenu({ vendorId, requested, back }: { vendorId: number; requested?
           )}
         />
 
-        {failed && (
-          <View style={ui.row}>
-            <Pressable accessibilityRole="button" onPress={retry} style={({ pressed }) => [ui.fill, ...feedback({ pressed })]}>
-              <Text style={[ui.label, { color: c.accent }]}>{cart === undefined ? 'Cart unavailable' : 'Cart not saved'} · Retry</Text>
-            </Pressable>
-            {cart === undefined && <Pressable accessibilityRole="button" style={feedback}
-              onPress={() => Alert.alert('Reset saved cart?', 'This will remove the unreadable cart on this device.', [
-                { text: 'Cancel', style: 'cancel' }, { text: 'Reset', style: 'destructive', onPress: () => setCart(null) },
-              ])}><Text style={[ui.label, { color: c.accent }]}>Reset</Text></Pressable>}
-          </View>
-        )}
+        <CartStorageError />
         {sameCart && estimate && (
           <View style={[s.gutter, wide && s.wide, s.footer, { borderColor: c.line }]}>
-            <Pressable accessibilityRole="button" onPress={() => setViewCart(true)}
+            <Pressable accessibilityRole="button" onPress={openCart}
               style={({ pressed }) => [ui.action, s.cta, { backgroundColor: c.selected }, pressed && ui.muted]}>
               <Text accessibilityLiveRegion="polite" style={[s.ctaText, { color: c.selectedText }]}>
                 {estimate.needsUpdate ? 'Review cart' : 'View cart'}   ·   {money(estimate.total)}
               </Text>
             </Pressable>
-            {viewCart && <CartSheet cart={sameCart} estimate={estimate} message={message}
-              plus={item => change(item, 1)} minus={minus} close={() => setViewCart(false)} />}
           </View>
         )}
       </View>

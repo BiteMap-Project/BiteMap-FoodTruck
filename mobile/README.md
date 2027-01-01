@@ -16,8 +16,29 @@ are local bookmarks (public IDs and names only, scoped to the API origin),
 not synchronized account favorites. Cards prefer an available menu item's
 uploaded photo; [category artwork](assets/README.md) is illustrative.
 
-View menu, Orders and Account open the existing website, where login and
-checkout stay in the browser. No session is transferred to the app.
+**View menu** and saved trucks open the native [truck page](src/features/menu/TruckMenu.tsx).
+Orders and Account still open the existing website. No browser session or
+cart is transferred. The native cart is an estimate, not a submitted order.
+
+## Truck menu and cart
+
+- The public profile (`GET /api/vendors/{id}`) supplies the menu, prices and
+  ordering window. The server's optional item `status` distinguishes
+  `SOLD_OUT` from `INACTIVE`. With an older backend, `available: false`
+  displays as Unavailable. Uploaded photos use the vendor's
+  `/menu-items/{itemId}/image` endpoint, with local illustrative fallbacks.
+- Tapping the map pin or venue opens Pickup. A matching active
+  `/pickup-stop` is required to add items. A scheduled stop selected on
+  Explore is not proof of pickup availability. The app rechecks the menu
+  every 30 seconds while active, on resume and on pull-to-refresh.
+- Reviews reads the public `/reviews?page=…` endpoint on demand. Writing
+  reviews, signing in and placing orders are not part of this page.
+- The cart shortcut appears on Explore only when there are items. A single
+  device-local cart is scoped to the configured API origin. AsyncStorage
+  retains truck, stop and item IDs, display names and quantities only.
+  Changing trucks or stops requires confirmation before replacing it.
+  Each menu refresh recalculates the estimate in cents. Sold-out, inactive
+  and removed items stay removable and are excluded from the total.
 
 See the [mobile backend integration strategy](../docs/mobile-backend-integration.md)
 for the existing APIs, authentication options and first integration milestone.
@@ -45,17 +66,25 @@ with Ctrl+C. Do not run create-expo-app again.
 
 ## API settings
 
-In development the iOS Simulator defaults to `http://127.0.0.1:8080` and Android
-Emulator to `http://10.0.2.2:8080`. If Android times out, use USB debugging's
-port forwarding on the emulator. This also lets both platforms use one URL:
+Both simulators use `http://127.0.0.1:8080` by default. Start the Android
+emulator **before** running `npm run android` or `npm start -- --localhost`.
+These scripts run [android-connect](scripts/android-connect.mjs) before Expo.
+It uses `adb reverse` to connect the emulator's local API and website ports
+(8080 and 5173 by default) to your computer. It skips physical devices and
+hosted URLs and never replaces an existing conflicting forward. For multiple
+emulators, set `ANDROID_SERIAL` to the intended ID from `adb devices`.
+
+Emulator restarts clear forwarding. If Metro is already running, or you
+started it directly with `npx expo start`, run this from `mobile/`, then
+tap **Try again** or reload the app:
 
 ```sh
-adb reverse tcp:8080 tcp:8080
-adb reverse tcp:5173 tcp:5173
-EXPO_PUBLIC_API_URL=http://127.0.0.1:8080 npm start -- --localhost
+npm run android:connect
 ```
 
-Use your actual backend port if different. If Expo itself cannot load on
+For another local API port set `EXPO_PUBLIC_API_URL` to the full loopback
+origin in `.env.local` and restart Metro. Remove any old `10.0.2.2` override
+to use forwarding. If Expo itself cannot load on
 Android, forward Metro's port too (normally `adb reverse tcp:8081 tcp:8081`).
 Remove a forwarding rule when finished with e.g. `adb reverse --remove tcp:8080`.
 
@@ -69,7 +98,7 @@ or Compose ports to the internet.
 | --- | --- |
 | `EXPO_PUBLIC_APP_ENV` | `development` (debug default), `staging`, `production` (release default) |
 | `EXPO_PUBLIC_API_URL` | Actual HTTPS API origin for staging and production. Only debug development permits HTTP to the simulator hosts above or localhost. |
-| `EXPO_PUBLIC_WEB_URL` | Website origin for menu, order and account links. Defaults to the simulator host on port 5173 only for local development. Use HTTPS for hosted builds. |
+| `EXPO_PUBLIC_WEB_URL` | Website origin for order and account links. Defaults to the simulator host on port 5173 only for local development. Use HTTPS for hosted builds. |
 
 Start the Vite frontend on port 5173 to test browser links locally.
 Expo Go uses its own maps configuration. Standalone Android builds need
@@ -121,6 +150,14 @@ should work without granting location access. Test denial, then foreground
 permission, recentering, and distance on physical devices. Check Saved after
 an app restart; verify links against the intended website. Before release
 check map rendering, provider attribution and permissions on signed builds.
+
+For the menu, compare a truck with an uploaded item image against one
+without. Tap the pin, switch between tabs, and check review pagination.
+Add two dishes, restart the app, then reopen the cart from Explore. Change
+an item price and mark another sold out on the test operator website.
+Refresh and verify the estimate, removal of blocked items, and the
+confirmation when switching pickup stops. Check paused and closed pickup,
+large text, dark mode and screen-reader button labels on both platforms.
 
 The scoped minimatch override is for @expo/fingerprint. Reconsider it when
 upgrading Expo; check npm audit and run `npx fingerprint fingerprint:generate`

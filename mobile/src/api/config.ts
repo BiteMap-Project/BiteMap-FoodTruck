@@ -1,20 +1,19 @@
 import { z } from 'zod';
 
 export type ApiSettings = {
-  platform: string;
   development: boolean;
   environment?: string;
   url?: string;
 };
 
 // An invalid release must never fall back to a developer machine or sample data.
-export function apiOrigin({ platform, development, environment, url }: ApiSettings) {
+export function apiOrigin({ development, environment, url }: ApiSettings) {
   const env = environment ?? (development ? 'development' : 'production');
   const local = env === 'development' && development;
   if (!local && env !== 'staging' && env !== 'production') return null;
 
-  const host = platform === 'android' ? '10.0.2.2' : '127.0.0.1';
-  const value = url?.trim() ?? (local ? `http://${host}:8080` : '');
+  // The Android startup script forwards emulator loopback to the host via adb.
+  const value = url?.trim() ?? (local ? 'http://127.0.0.1:8080' : '');
   // Allow a bare origin only, never credentials, paths, query strings or fragments.
   const match = /^(https?):\/\/([a-z0-9.-]+)(?::(\d{1,5}))?\/?$/i.exec(value);
   if (!match) return null;

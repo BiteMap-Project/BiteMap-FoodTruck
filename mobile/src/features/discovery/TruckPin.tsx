@@ -9,10 +9,11 @@ import { ui } from './theme';
 type Props = Pick<Stop, 'stopId' | 'latitude' | 'longitude'> & {
   name: string;
   selected: boolean;
+  hideLabel?: boolean;
   onSelect: (id: number) => void;
 };
 
-export const TruckPin = memo(function TruckPin({ stopId, latitude, longitude, name, selected, onSelect }: Props) {
+export const TruckPin = memo(function TruckPin({ stopId, latitude, longitude, name, selected, onSelect, hideLabel }: Props) {
   // Android snapshots marker children. Stop repeating that work after layout.
   const [tracking, setTracking] = useState(true);
   useEffect(() => {
@@ -20,14 +21,14 @@ export const TruckPin = memo(function TruckPin({ stopId, latitude, longitude, na
     return () => clearTimeout(timer);
   }, []);
   const d = selected ? 56 : 45;
-  const height = selected ? 110 : 62;
+  const height = selected ? (hideLabel ? 76 : 110) : 62;
 
   return (
     <Marker coordinate={{ latitude, longitude }} anchor={{ x: 0.5, y: 1 }}
       centerOffset={{ x: 0, y: -height / 2 }} tracksViewChanges={tracking}
       zIndex={selected ? 2 : 1} onPress={() => onSelect(stopId)} accessibilityLabel={name}>
       <View collapsable={false} style={{ alignItems: 'center', height, paddingHorizontal: 6, paddingTop: 5 }}>
-        {selected && (
+        {selected && !hideLabel && (
           <View style={[s.bubble, ui.shadow]}>
             <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={s.name}>{name}</Text>
           </View>

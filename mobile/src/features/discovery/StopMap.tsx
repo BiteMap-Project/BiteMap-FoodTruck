@@ -11,7 +11,10 @@ import { ui, usePalette } from './theme';
 import type { usePosition } from './usePosition';
 
 const campus = { latitude: 34.24, longitude: -118.5291 };
-const mapStyle: MapStyleElement[] = [
+export const mapConfigured = Platform.OS !== 'android' || isRunningInExpoGo() ||
+  Boolean(Constants.expoConfig?.extra?.androidMapsConfigured);
+
+export const mapStyle: MapStyleElement[] = [
   { elementType: 'geometry', stylers: [{ color: '#ECE7D9' }] },
   { elementType: 'labels.text.fill', stylers: [{ color: '#19372C' }] },
   { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] },
@@ -53,8 +56,7 @@ export function StopMap({ items, selected, onSelect, location, compact }: Props)
     map.current?.animateToRegion(region(target, target !== position && stopId !== null), 0);
   }, [ready, latitude, longitude, position, stopId]);
 
-  if (Platform.OS === 'android' && !isRunningInExpoGo() &&
-      !Constants.expoConfig?.extra?.androidMapsConfigured) {
+  if (!mapConfigured) {
     return (
       <View style={[ui.fill, ui.action, { paddingHorizontal: 24, paddingTop: compact ? 70 : 150 }]}>
         <Text style={[ui.body, { color: c.muted }]}>Map unavailable. Tap Explore to see all stops.</Text>

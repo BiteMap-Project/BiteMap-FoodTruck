@@ -3,22 +3,18 @@ import { z } from 'zod';
 import { ApiError, type PublicApi } from '../../api/client.ts';
 
 // Spring emits Instants with up to nine fractional digits. Native Date needs milliseconds.
-const instant = z.iso.datetime().transform(value => Date.parse(value.replace(/(\.\d{3})\d+Z$/, '$1Z')))
+export const instant = z.iso.datetime().transform(value => Date.parse(value.replace(/(\.\d{3})\d+Z$/, '$1Z')))
   .pipe(z.number());
 const text = z.string().trim().min(1);
-const stop = z.object({
-  stopId: z.int(),
-  vendor: z.object({
-    id: z.int(),
-    name: text,
-    category: text,
-    availability: z.object({
-      status: z.enum(['OPEN', 'CLOSING_SOON', 'CLOSED']),
-      stopId: z.int().nullable(),
-      checkedAt: instant,
-      ordersCloseAt: instant.nullable(),
-    }),
-  }),
+export const availability = z.object({
+  status: z.enum(['OPEN', 'CLOSING_SOON', 'CLOSED']),
+  stopId: z.int().nullable(),
+  checkedAt: instant,
+  ordersCloseAt: instant.nullable(),
+});
+
+export const pickup = z.object({
+  stopId: z.int().refine(id => id !== 0),
   venueName: text,
   address: text,
   latitude: z.number().min(-90).max(90),
@@ -26,8 +22,13 @@ const stop = z.object({
   startsAt: instant,
   endsAt: instant,
   timeZone: text,
-  status: z.enum(['scheduled', 'serving']),
 }).refine(item => item.startsAt < item.endsAt);
+export type Pickup = z.infer<typeof pickup>;
+
+const stop = pickup.safeExtend({
+  vendor: z.object({ id: z.int(), name: text, category: text, availability }),
+  status: z.enum(['scheduled', 'serving']),
+});
 
 const pageSize = 20;
 const stopPage = z.object({
@@ -102,7 +103,7 @@ export function miles(from: Point, to: Point) {
   return distance < 0.1 ? '<0.1 mi' : distance.toFixed(1) + ' mi';
 }
 
-export function scheduledHours({ timeZone, startsAt, endsAt }: Stop) {
+export function scheduledHours({ timeZone, startsAt, endsAt }: Pickup) {
   const format = (zone: string) => {
     const date = new Intl.DateTimeFormat('en-US', { timeZone: zone, month: 'short', day: 'numeric' });
     const time = new Intl.DateTimeFormat('en-US', {

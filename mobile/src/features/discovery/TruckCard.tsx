@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { openWeb } from './openWeb';
+import { useShopping } from '../menu/Shopping';
 import { cardStatus, miles, type Point, type Stop } from './stops';
 import { feedback, ui, usePalette } from './theme';
 import { TruckPhoto } from './TruckPhoto';
@@ -20,6 +20,7 @@ export function TruckCard({ stop, at, saved, position, showStops }: Props) {
   const c = usePalette();
   const { width, fontScale } = useWindowDimensions();
   const { vendor } = stop;
+  const { openMenu } = useShopping();
   const liked = saved.trucks.some(t => t.id === vendor.id);
   const status = cardStatus(stop, at);
   const open = status.startsWith('Open') || status === 'Pickup open';
@@ -48,8 +49,8 @@ export function TruckCard({ stop, at, saved, position, showStops }: Props) {
           </Pressable>
         </View>
       </View>
-      <Pressable accessibilityRole="link" accessibilityHint="Opens the truck menu in your browser"
-        onPress={() => openWeb(`/trucks/${vendor.id}`)}
+      <Pressable accessibilityRole="button" accessibilityHint="Opens the truck menu"
+        onPress={() => openMenu(vendor.id, stop)}
         style={({ pressed }) => [ui.action, s.menu, { backgroundColor: c.selected }, pressed && ui.muted]}>
         <Text style={{ color: c.selectedText, fontSize: 20, fontWeight: '700' }}>View menu</Text>
         <Feather name="arrow-right" size={27} color={c.selectedText} style={s.arrow} />

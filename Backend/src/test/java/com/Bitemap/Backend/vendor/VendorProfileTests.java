@@ -41,10 +41,12 @@ class VendorProfileTests {
             .andExpect(jsonPath("$.menu[0].name").value("Soup"))
             .andExpect(jsonPath("$.menu[0].description").value("Warm soup"))
             .andExpect(jsonPath("$.menu[0].price").value(8.99))
+            .andExpect(jsonPath("$.menu[0].status").value("INACTIVE"))
             .andExpect(jsonPath("$.menu[0].available").value(false));
         mvc.perform(get("/api/vendors/" + second))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.menu[0].name").value("Other item"))
+            .andExpect(jsonPath("$.menu[0].status").value("ACTIVE"))
             .andExpect(jsonPath("$.menu[0].available").value(true));
     }
 

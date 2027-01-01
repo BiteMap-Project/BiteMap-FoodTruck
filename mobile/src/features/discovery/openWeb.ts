@@ -2,7 +2,7 @@ import { Alert, Linking } from 'react-native';
 
 import { web } from '../../api';
 
-export async function openWeb(path: '/orders' | '/account' | `/trucks/${number}`) {
+export async function openWeb(path: '/orders' | '/account') {
   if (!web) {
     Alert.alert('Link unavailable', 'The BiteMap website isn’t configured for this build.');
     return;

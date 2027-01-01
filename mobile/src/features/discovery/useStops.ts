@@ -1,3 +1,4 @@
+import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -8,6 +9,7 @@ import { listStops, type StopPage } from './stops';
 type Result = { key: string; data: StopPage } | { key: string; error: ApiError };
 
 export function useStops(query: string, page: number) {
+  const focused = useIsFocused();
   const [result, setResult] = useState<Result>();
   const [generation, setGeneration] = useState(0);
   const [active, setActive] = useState(AppState.currentState !== 'background');
@@ -26,7 +28,7 @@ export function useStops(query: string, page: number) {
   }, []);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || !focused) return;
     const controller = new AbortController();
     const { signal } = controller;
     let timer: ReturnType<typeof setTimeout>;
@@ -62,7 +64,7 @@ export function useStops(query: string, page: number) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [active, error, key, page, retryAt, search]);
+  }, [active, error, focused, key, page, retryAt, search]);
 
   return {
     data: current && 'data' in current ? current.data : undefined,

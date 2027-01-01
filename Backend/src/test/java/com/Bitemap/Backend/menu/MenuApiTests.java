@@ -62,7 +62,9 @@ class MenuApiTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(2)).andExpect(jsonPath("$.name").value("Updated"));
         mvc.perform(get(root(vendor) + "/" + item).with(com.Bitemap.Backend.TestAccounts.user(EMAIL).roles("OPERATOR"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SOLD_OUT"));
-        mvc.perform(get("/api/vendors/" + vendor)).andExpect(status().isOk()).andExpect(jsonPath("$.menu[0].available").value(false));
+        mvc.perform(get("/api/vendors/" + vendor)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.menu[0].status").value("SOLD_OUT"))
+                .andExpect(jsonPath("$.menu[0].available").value(false));
     }
 
     @Test

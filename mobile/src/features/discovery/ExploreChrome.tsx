@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { isRunningInExpoGo } from 'expo';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -7,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openWeb } from './openWeb';
 import { feedback, ui, usePalette } from './theme';
+import { useShopping } from '../menu/Shopping';
 
 type SearchProps = {
   compact: boolean;
@@ -21,15 +23,26 @@ export function SearchBar({ compact, campus, filtered, query, onChange, onShowSt
   const { top } = useSafeAreaInsets();
   const c = usePalette();
   const [focused, setFocused] = useState(false);
+  const { cart, openCart } = useShopping();
+  const count = cart?.items.reduce((total, line) => total + line.quantity, 0);
 
   return (
     <LinearGradient colors={[c.canvas, c.canvas + 'EA', c.canvas + '00']} locations={[0, 0.41, 1]}
       pointerEvents="box-none" style={[s.header, { paddingTop: Math.max(top + 2, compact ? 0 : 34) }]}>
       <View pointerEvents="box-none" style={s.content}>
-        {!compact && (
-          <View style={[ui.row, s.brand]} pointerEvents="none" accessible accessibilityRole="header" accessibilityLabel="BiteMap">
-            <View style={s.logo}><Ionicons name="location-sharp" color="#FFFFFF" size={25} /></View>
-            <Text maxFontSizeMultiplier={1.25} style={[s.wordmark, { color: c.ink }]}>BiteMap<Text style={{ color: c.accent }}>.</Text></Text>
+        {(!compact || cart) && (
+          <View style={[ui.row, ui.spread, s.brand]} pointerEvents="box-none">
+            {!compact && <View style={[ui.row, { gap: 8 }]} pointerEvents="none" accessible accessibilityRole="header" accessibilityLabel="BiteMap">
+              <View style={s.logo}><Ionicons name="location-sharp" color="#FFFFFF" size={25} /></View>
+              <Text maxFontSizeMultiplier={1.25} style={[s.wordmark, { color: c.ink }]}>BiteMap<Text style={{ color: c.accent }}>.</Text></Text>
+            </View>}
+            {cart && <Pressable accessibilityRole="button" onPress={openCart}
+              accessibilityLabel={cart.vendorName + ' cart, ' + count + (count === 1 ? ' item' : ' items')}
+              style={({ pressed }) => [ui.row, s.cart, { backgroundColor: c.selected },
+                isRunningInExpoGo() && { marginRight: 54 }, pressed && ui.muted]}>
+              <Feather name="shopping-bag" color={c.selectedText} size={20} />
+              <Text maxFontSizeMultiplier={1.4} style={[ui.label, { color: c.selectedText }]}>{count}</Text>
+            </Pressable>}
           </View>
         )}
         <View style={[s.search, ui.row, ui.shadow, { backgroundColor: c.canvas, borderColor: focused ? c.accent : 'transparent' }]}>
@@ -88,7 +101,8 @@ export function Navigation({ onExplore, onSaved }: { onExplore: () => void; onSa
 const s = StyleSheet.create({
   header: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 14, paddingBottom: 27 },
   content: { width: '100%', alignSelf: 'center', maxWidth: 620 },
-  brand: { gap: 8, paddingLeft: 5, marginBottom: 11 },
+  brand: { flexWrap: 'wrap', paddingLeft: 5, marginBottom: 11 },
+  cart: { minHeight: 48, borderRadius: 24, paddingHorizontal: 13, gap: 6 },
   logo: { backgroundColor: '#BC410A', borderRadius: 10, width: 35, height: 35, alignItems: 'center', justifyContent: 'center' },
   wordmark: { fontSize: 32, letterSpacing: -1.4, fontWeight: '800' },
   search: { borderRadius: 22, paddingLeft: 16, borderWidth: 2, minHeight: 53 },

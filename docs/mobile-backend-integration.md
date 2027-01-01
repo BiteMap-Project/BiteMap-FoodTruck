@@ -1,6 +1,6 @@
 # BiteMap Mobile — Backend Integration Strategy
 
-**Status: public discovery integrated locally.** The [Expo app](../mobile/README.md) reads schedules from Spring Boot. Protected flows and public deployment remain proposals, not deployed services.
+**Status: public discovery and native truck menus integrated locally.** The [Expo app](../mobile/README.md) reads schedules, menus, pickup availability and reviews from Spring Boot. Its local cart does not submit orders. Protected flows and public deployment remain proposals, not deployed services.
 
 Use the existing Spring Boot REST API and PostgreSQL database for both the React website and the React Native app. Keep checkout, pricing, availability and authorization in Spring Boot so both clients follow the same rules.
 
@@ -85,11 +85,11 @@ This inventory distinguishes existing web and backend functionality from work st
 | Nearby truck discovery | ✅ Available | Location permissions and UI |
 | Truck schedules | ✅ Available | Connected, with stop-local hours |
 | Truck availability | ✅ Available | Connected for each scheduled stop |
-| Menu and pricing | ✅ Available | Native menu interface |
-| Menu images | ✅ Available | Native image display |
-| Favorites | ✅ Available | Connect API |
-| Customer reviews | ✅ Available | Connect API |
-| Shopping cart | ✅ Web implementation | Mobile state and storage |
+| Menu and pricing | ✅ Available | Connected; refreshes prices and availability |
+| Menu images | ✅ Available | Connected; operator photos first |
+| Favorites | ✅ Available | Local bookmarks only; account sync pending |
+| Customer reviews | ✅ Available | Public pages connected; posting pending |
+| Shopping cart | ✅ Web implementation | Local estimates and persistence; no web sync |
 | Place orders | ✅ Available | Mobile checkout |
 | Duplicate order prevention | ✅ Available | Mobile recovery implementation |
 | Order tracking | ✅ Available | Mobile tracking integration |
@@ -941,7 +941,7 @@ The native application cannot rely on that browser proxy. It needs its own confi
 | Environment | Proposed API base URL |
 | --- | --- |
 | iOS Simulator | `http://127.0.0.1:8080` |
-| Android Emulator | `http://10.0.2.2:8080` |
+| Android Emulator | `http://127.0.0.1:8080` via `adb reverse` |
 | Physical iPhone | Shared HTTPS development API |
 | Physical Android | Shared HTTPS development API |
 | Staging | `https://api-staging.bitemap.example` |
@@ -949,7 +949,7 @@ The native application cannot rely on that browser proxy. It needs its own confi
 
 The staging and production addresses are illustrative, not currently deployed domains.
 
-Android Emulator uses 10.0.2.2 to reach the development computer's loopback interface. The iOS Simulator can use the Mac's localhost. [Android networking documentation](https://developer.android.com/studio/run/emulator-networking-address) · [Simulator networking guidance](https://learn.microsoft.com/en-us/dotnet/maui/data-cloud/local-web-services?view=net-maui-10.0).
+Start the Android emulator before starting Expo with the [mobile npm scripts](../mobile/README.md#api-settings). They forward local ports through ADB because the emulator's direct host address (`10.0.2.2`) can time out in Expo Go. After restarting the emulator, run `npm run android:connect` from `mobile/` and reload. The iOS Simulator uses the Mac's localhost directly.
 
 Local HTTP may require development-specific network configuration. We should not weaken network security in production builds.
 

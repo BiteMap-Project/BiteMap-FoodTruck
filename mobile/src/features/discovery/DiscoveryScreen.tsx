@@ -9,8 +9,7 @@ import { StopMap } from './StopMap';
 import { TruckCard } from './TruckCard';
 import { selectedStop, visibleStops } from './stops';
 import { feedback, ui, usePalette } from './theme';
-import { usePosition } from './usePosition';
-import { useSaved } from './useSaved';
+import { useShopping } from '../menu/Shopping';
 import { useStops } from './useStops';
 
 export default function DiscoveryScreen() {
@@ -23,8 +22,7 @@ export default function DiscoveryScreen() {
   const [page, setPage] = useState(0);
   const [panel, setPanel] = useState<'stops' | 'saved'>();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const location = usePosition();
-  const saved = useSaved();
+  const { location, saved, openMenu } = useShopping();
   const results = useStops(query, page);
   const { data } = results;
   const { items, hasNext } = data ? visibleStops(data, now) : { items: [], hasNext: false };
@@ -97,7 +95,10 @@ export default function DiscoveryScreen() {
               </Pressable>
             </View>
             <ScrollView ref={scroll}>
-              {panel === 'saved' ? <SavedList saved={saved} /> : (
+              {panel === 'saved' ? <SavedList saved={saved} select={vendorId => {
+                setPanel(undefined);
+                openMenu(vendorId);
+              }} /> : (
                 <StopList results={results} items={items} selected={selected} select={select}
                   now={now} filter={value => search(query, value)} page={page} next={hasNext}
                   changePage={changePage}>{notice}</StopList>

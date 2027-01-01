@@ -47,6 +47,12 @@ export function createPublicApi(settings: ApiSettings, timeoutMs = 10_000) {
       if (!response.ok) {
         throw new ApiError('http', response.status, retryTime(response.headers.get('Retry-After')));
       }
+      // Only endpoints with a nullable response schema may return no content.
+      if (response.status === 204) {
+        const empty = schema.safeParse(null);
+        if (empty.success) return empty.data;
+        throw new ApiError('invalid-response');
+      }
       if (!/^application\/json\b/i.test(response.headers.get('Content-Type') ?? '')) {
         throw new ApiError('invalid-response');
       }

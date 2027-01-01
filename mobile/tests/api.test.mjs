@@ -12,7 +12,7 @@ const get = (client = api, signal = new AbortController().signal, path = '/api/v
 
 test('browser handoffs use the simulator in debug only, otherwise an explicit trusted origin', () => {
   assert.equal(webOrigin(dev), 'http://127.0.0.1:5173');
-  assert.equal(webOrigin({ ...dev, platform: 'android' }), 'http://10.0.2.2:5173');
+  assert.equal(webOrigin({ ...dev, platform: 'android' }), 'http://127.0.0.1:5173');
   const release = { ...dev, development: false, url: 'https://api.example' };
   assert.equal(webOrigin(release), null);
   assert.equal(webOrigin(release, 'http://localhost:5173'), null);
@@ -22,7 +22,8 @@ test('browser handoffs use the simulator in debug only, otherwise an explicit tr
 
 test('simulators default to the host; only development allows local HTTP', () => {
   assert.equal(apiOrigin(dev), 'http://127.0.0.1:8080');
-  assert.equal(apiOrigin({ ...dev, platform: 'android' }), 'http://10.0.2.2:8080');
+  assert.equal(apiOrigin({ ...dev, platform: 'android' }), 'http://127.0.0.1:8080');
+  assert.equal(apiOrigin({ ...dev, url: 'http://10.0.2.2:8080' }), 'http://10.0.2.2:8080');
   assert.equal(apiOrigin({ ...dev, url: 'http://localhost:18180/' }), 'http://localhost:18180');
   assert.equal(apiOrigin({ ...dev, url: 'http://public.example' }), null);
   for (const environment of ['production', 'staging']) {

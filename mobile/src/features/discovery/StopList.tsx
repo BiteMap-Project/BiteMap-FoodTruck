@@ -1,7 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { openWeb } from './openWeb';
 import { pickupStatus, scheduledHours, type Stop } from './stops';
 import { feedback, ui, usePalette } from './theme';
 import type { useSaved } from './useSaved';
@@ -38,7 +37,7 @@ export function Notice({ results: { error, coolingDown, data, refresh }, filtere
   );
 }
 
-export function SavedList({ saved }: { saved: ReturnType<typeof useSaved> }) {
+export function SavedList({ saved, select }: { saved: ReturnType<typeof useSaved>; select: (id: number) => void }) {
   const c = usePalette();
   const message = saved.state === 'error' ? 'Couldn’t load saved trucks.' :
     saved.state === 'loading' ? 'Loading…' :
@@ -48,7 +47,7 @@ export function SavedList({ saved }: { saved: ReturnType<typeof useSaved> }) {
       <Text style={[ui.body, { color: c.muted, marginVertical: 14 }]}>{message}</Text>
       {saved.trucks.map(truck => (
         <View key={truck.id} style={[ui.row, s.stop, { borderColor: c.line }]}>
-          <Pressable style={ui.fill} accessibilityRole="link" onPress={() => openWeb(`/trucks/${truck.id}`)}>
+          <Pressable style={ui.fill} accessibilityRole="button" onPress={() => select(truck.id)}>
             <Text style={[s.name, { color: c.ink }]}>{truck.name}</Text>
             <Text style={[ui.body, { color: c.accent }]}>View menu</Text>
           </Pressable>

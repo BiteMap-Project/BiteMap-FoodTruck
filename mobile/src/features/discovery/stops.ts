@@ -103,7 +103,7 @@ export function miles(from: Point, to: Point) {
   return distance < 0.1 ? '<0.1 mi' : distance.toFixed(1) + ' mi';
 }
 
-export function scheduledHours({ timeZone, startsAt, endsAt }: Pickup) {
+export function scheduledHours({ timeZone, startsAt, endsAt }: Pickup, checkedAt?: number) {
   const format = (zone: string) => {
     const date = new Intl.DateTimeFormat('en-US', { timeZone: zone, month: 'short', day: 'numeric' });
     const time = new Intl.DateTimeFormat('en-US', {
@@ -111,6 +111,14 @@ export function scheduledHours({ timeZone, startsAt, endsAt }: Pickup) {
     });
     const start = date.format(startsAt);
     const end = date.format(endsAt);
+    if (checkedAt !== undefined && start === end && start === date.format(checkedAt)) {
+      const compact = (at: number) => time.format(at).replace(/:00(?=\s)/, '');
+      const zoneName = (at: number) => time.formatToParts(at).find(part => part.type === 'timeZoneName')?.value;
+      const fromZone = zoneName(startsAt);
+      const from = fromZone && fromZone === zoneName(endsAt)
+        ? compact(startsAt).replace(fromZone, '').trim() : compact(startsAt);
+      return `today, ${from} – ${compact(endsAt)}`;
+    }
     return `${start} · ${time.format(startsAt)} – ${start === end ? '' : end + ' · '}${time.format(endsAt)}`;
   };
   try {

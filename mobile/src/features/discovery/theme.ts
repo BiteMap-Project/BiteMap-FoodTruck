@@ -3,10 +3,12 @@ import { StyleSheet, useColorScheme } from 'react-native';
 const light = {
   canvas: '#FFFCF8', ink: '#092B21', muted: '#464748', line: '#DAD9D4',
   accent: '#B83D09', tint: '#F9E7D7', selected: '#123E30', selectedText: '#FFFFFF', active: '#00632B',
+  pickup: '#103D30', pickupText: '#FFFDF6', pickupLabel: '#FFD1AF',
 };
 const dark = {
   canvas: '#13221B', ink: '#FAF8EE', muted: '#C8D5CA', line: '#405648',
   accent: '#FFA782', tint: '#472D20', selected: '#DAEFDB', selectedText: '#13221B', active: '#90DFAB',
+  pickup: '#0A352B', pickupText: '#FFFDF6', pickupLabel: '#FFD1AF',
 };
 
 export function usePalette() {

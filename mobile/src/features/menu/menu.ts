@@ -38,6 +38,8 @@ export function routeId(value: unknown) {
 
 export async function loadMenu(api: PublicApi, vendorId: number, signal: AbortSignal) {
   const path = `/api/vendors/${vendorId}` as const;
+  // Count request time against the server's remaining window, not the phone's wall clock.
+  const started = performance.now();
   const truck = await api.get(path, profile, {}, signal);
   if (truck.id !== vendorId) throw new ApiError('invalid-response');
   const { checkedAt, ordersCloseAt, status, stopId } = truck.availability;
@@ -56,14 +58,21 @@ export async function loadMenu(api: PublicApi, vendorId: number, signal: AbortSi
     current = null;
     problem = 'The pickup stop changed. Pull down to refresh.';
   }
-  return { truck, current, problem };
+  if (current && (current.startsAt > checkedAt || current.endsAt <= checkedAt)) {
+    current = null;
+    problem = 'The serving hours changed. Pull down to refresh.';
+  }
+  const deadline = current && ordersCloseAt !== null
+    ? started + (Math.min(ordersCloseAt, current.endsAt) - checkedAt) : undefined;
+  return { truck, current, problem, deadline };
 }
 export type Menu = Awaited<ReturnType<typeof loadMenu>>;
 
-export function pickupMessage(menu: Menu, requested?: number) {
+export function pickupMessage(menu: Menu, requested?: number, now = performance.now()) {
   if (menu.problem) return menu.problem;
   if (!menu.current) return 'Not accepting pickup orders right now.';
   if (requested !== undefined && requested !== menu.current.stopId) return 'Ordering isn’t open at this stop.';
+  if (menu.deadline === undefined || now >= menu.deadline) return 'The pickup window has closed.';
 }
 
 const reviews = z.object({

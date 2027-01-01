@@ -33,12 +33,28 @@ cart is transferred. The native cart is an estimate, not a submitted order.
   every 30 seconds while active, on resume and on pull-to-refresh.
 - Reviews reads the public `/reviews?page=…` endpoint on demand. Writing
   reviews, signing in and placing orders are not part of this page.
-- The cart shortcut appears on Explore only when there are items. A single
-  device-local cart is scoped to the configured API origin. AsyncStorage
-  retains truck, stop and item IDs, display names and quantities only.
-  Changing trucks or stops requires confirmation before replacing it.
-  Each menu refresh recalculates the estimate in cents. Sold-out, inactive
-  and removed items stay removable and are excluded from the total.
+
+## Guest pickup cart (3A)
+
+- Explore's bag and **View cart** open the [native cart](src/features/cart/CartScreen.tsx)
+  at `/cart`. Browsing, adding items and reviewing the cart need no account.
+  **Add items** goes back to the selected truck and stop. Switching pickups
+  requires confirmation before replacing the cart.
+- One device-local cart per API origin stores IDs, display names, quantities
+  and the last acknowledged unit price in cents. That price is only used for
+  comparison, never to calculate totals. Carts from older builds are still
+  readable and require price confirmation. Editing quantities does not accept
+  a changed price.
+- The app rechecks the public menu and matching active pickup on entry, resume,
+  pull-to-refresh and every 30 seconds while focused. Serving hours use the
+  stop's time zone. The order cutoff can be earlier. Closed, changed or
+  unverified stops block review. Sold-out, inactive and removed items stay
+  removable, but are excluded from the estimate and block review.
+- **Review checkout** opens a read-only review at `/cart-review` with a fresh
+  server check. If a price or availability changes, return to the cart to
+  resolve it. No order is submitted, no payment is collected and no items are
+  transferred to a browser. Native sign-in (3B) and submission/recovery (3C)
+  are separate milestones.
 
 See the [mobile backend integration strategy](../docs/mobile-backend-integration.md)
 for the existing APIs, authentication options and first integration milestone.
@@ -155,9 +171,13 @@ For the menu, compare a truck with an uploaded item image against one
 without. Tap the pin, switch between tabs, and check review pagination.
 Add two dishes, restart the app, then reopen the cart from Explore. Change
 an item price and mark another sold out on the test operator website.
-Refresh and verify the estimate, removal of blocked items, and the
-confirmation when switching pickup stops. Check paused and closed pickup,
-large text, dark mode and screen-reader button labels on both platforms.
+Refresh and verify the estimate, removal of blocked items, undo and the
+confirmation when switching pickup stops. Cancel a price change, edit a
+quantity and confirm that price review is still required. Confirm the new
+prices, reopen the cart and review checkout. Test a second price change
+between cart and review. Check paused and closed pickup, offline retry,
+removing the last item, large text, dark mode and screen-reader button
+labels on both platforms.
 
 The scoped minimatch override is for @expo/fingerprint. Reconsider it when
 upgrading Expo; check npm audit and run `npx fingerprint fingerprint:generate`

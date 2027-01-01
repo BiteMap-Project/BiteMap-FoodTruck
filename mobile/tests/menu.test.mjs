@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { createPublicApi } from '../src/api/client.ts';
-import { add, decrease, matches, quote, readCart } from '../src/features/menu/cart.ts';
+import { add, checkCart, confirmPrices, decrease, matches, quote, readCart, removeLine } from '../src/features/menu/cart.ts';
 import { itemSchema, loadMenu, loadReviews, money, pickupMessage, routeId, unavailable } from '../src/features/menu/menu.ts';
 
 const api = createPublicApi({ development: true, platform: 'ios' });
@@ -101,18 +101,84 @@ test('sold out and inactive items are blocked, including older servers with no s
   assert.equal(unavailable(itemSchema.parse({ ...dish, status: undefined })), undefined);
 });
 
-test('cart keeps quantities, not stale prices; reprices after restore and removes the last unit', () => {
+test('restored quantities use live prices, not price snapshots, and remove the last unit', () => {
   const first = add(null, destination, bowl);
   const two = add(first, destination, bowl);
   const cart = readCart(JSON.stringify(add(two, destination, { ...bowl, id: 5, price: 300 })));
   assert.equal(first.items[0].quantity, 1);
   assert.equal('price' in cart.items[0], false);
+  assert.equal(cart.items[0].acknowledgedCents, 899);
   const updated = price => ({ id: -1, menu: [{ ...bowl, price }, { ...bowl, id: 5, price: 300 }] });
   assert.equal(money(quote(cart, updated(899)).total), '$20.98');
   assert.equal(money(quote(cart, updated(800)).total), '$19.00');
   assert.deepEqual(decrease(cart, 5), two);
   assert.deepEqual(decrease(two, 2), first);
   assert.equal(decrease(first, 2), null);
+});
+
+test('a checkout recheck detects changes up or down, even after quantity edits and a restart', async t => {
+  serve(t, truck, stop, { ...truck, menu: [{ ...dish, price: 10.25 }] }, stop, truck, stop);
+  const cart = add(null, destination, bowl);
+  assert.equal(checkCart(cart, await load()).ready, true);
+  const latest = await load();
+  const updated = add(cart, destination, latest.truck.menu[0]);
+  const restored = readCart(JSON.stringify(updated));
+  const result = checkCart(restored, latest);
+  assert.equal(result.total, 2050);
+  assert.equal(result.ready, false);
+  assert.equal(result.lines[0].acknowledgedCents, 899);
+  assert.equal(result.lines[0].priceChanged, true);
+  assert.equal(checkCart(decrease(restored, bowl.id), latest).ready, false);
+  const accepted = confirmPrices(restored, latest.truck);
+  assert.equal(checkCart(accepted, latest).ready, true);
+  assert.equal(checkCart(accepted, await load()).ready, false);
+  assert.equal(checkCart(restored, latest).ready, false);
+});
+
+test('pre-upgrade carts require confirmation and cannot override the server estimate', () => {
+  const legacy = readCart(JSON.stringify({ ...destination, items: [{ id: 2, name: 'Bowl', price: 0, quantity: 2 }] }));
+  const catalog = { id: -1, menu: [bowl] };
+  assert.equal(quote(legacy, catalog).total, 1798);
+  assert.equal(quote(legacy, catalog).needsUpdate, true);
+  assert.equal(quote(confirmPrices(legacy, catalog), catalog).needsUpdate, false);
+  for (const bad of [1.1, -1, '10', 10_000_000_000]) {
+    assert.throws(() => readCart(JSON.stringify({ ...legacy, items: [{ ...legacy.items[0], acknowledgedCents: bad }] })));
+  }
+});
+
+test('a sold-out line blocks review and price confirmation until all its units are removed', async t => {
+  const second = { ...bowl, id: 3 };
+  const cart = add(add(add(null, destination, bowl), destination, second), destination, second);
+  serve(t, { ...truck, menu: [{ ...dish, price: 7 }, { ...dish, id: 3, status: 'SOLD_OUT' }] }, stop);
+  const menu = await load();
+  const result = checkCart(cart, menu);
+  assert.equal(result.ready, false);
+  assert.equal(result.total, 700);
+  assert.equal(result.lines[1].blocked, 'Sold out');
+  assert.equal(confirmPrices(cart, menu.truck), cart);
+  const remaining = removeLine(cart, 3);
+  assert.equal(remaining.items.length, 1);
+  assert.equal(checkCart(remaining, menu).ready, false);
+  assert.equal(checkCart(confirmPrices(remaining, menu.truck), menu).ready, true);
+  assert.equal(removeLine(remaining, 2), null);
+});
+
+test('a new stop, a paused pickup or the ordering cutoff blocks an otherwise valid cart', async t => {
+  const cart = add(null, destination, bowl);
+  const earlier = { ...availability, ordersCloseAt: '2026-10-01T21:45:00Z' };
+  serve(t, { ...truck, availability: earlier }, stop,
+    { ...truck, availability: { ...availability, stopId: -202 } }, { ...stop, stopId: -202 },
+    truck, new Response(null, { status: 409 }), truck, { ...stop, startsAt: '2026-10-01T19:00:00Z' });
+  const menu = await load();
+  assert.equal(checkCart(cart, menu, menu.deadline - 1).ready, true);
+  assert.equal(checkCart(cart, menu, menu.deadline).ready, false);
+  assert.equal(checkCart(cart, menu).pickup.address, stop.address);
+  for (let i = 0; i < 3; i++) {
+    const result = checkCart(cart, await load());
+    assert.equal(result.ready, false);
+    assert.equal(result.pickup, null);
+    assert.ok(result.blocked);
+  }
 });
 
 test('blocked or removed lines remain visible but do not count toward the estimate', () => {

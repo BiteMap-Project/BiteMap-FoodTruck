@@ -40,6 +40,7 @@ test('server order, repeated vendors, server time and stop-specific pickup are p
   assert.equal(pickupStatus(second, page.evaluatedAt), 'Upcoming');
   assert.equal(pickupStatus(second, second.startsAt), 'Pickup closed');
   assert.match(scheduledHours(first), /11:00 AM PST.*2:00 PM PST/);
+  assert.match(scheduledHours(first, first.startsAt), /today, 11\sAM – 2\sPM PST/);
   assert.match(scheduledHours({ ...first, timeZone: 'Unknown/Zone' }), /UTC/);
   assert.match(scheduledHours({ ...first, endsAt: second.endsAt }), /Dec 31.*Jan 1/);
 });

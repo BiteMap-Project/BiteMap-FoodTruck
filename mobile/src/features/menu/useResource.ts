@@ -1,3 +1,4 @@
+import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -7,10 +8,14 @@ type Result<T> = { data?: T; error?: ApiError; busy: boolean };
 
 // Callers supply a stable loader and remount when the truck or reviews page changes.
 export function useResource<T>(load: (signal: AbortSignal) => Promise<T>, interval?: number) {
+  const focused = useIsFocused();
   const [state, setState] = useState<Result<T>>({ busy: true });
   const [version, setVersion] = useState(0);
   const [active, setActive] = useState(AppState.currentState !== 'background');
   const [retryAt, setRetryAt] = useState<number>();
+
+  // Expo keeps the previous screen mounted. Don't expose its old quote on return.
+  if (!focused && (state.data !== undefined || state.error)) setState({ busy: true });
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', next => {
@@ -23,7 +28,7 @@ export function useResource<T>(load: (signal: AbortSignal) => Promise<T>, interv
   }, []);
 
   useEffect(() => {
-    if (!active) return;
+    if (!focused || !active) return;
     const controller = new AbortController();
     const { signal } = controller;
     let timer: ReturnType<typeof setTimeout>;
@@ -52,7 +57,7 @@ export function useResource<T>(load: (signal: AbortSignal) => Promise<T>, interv
       void request();
     }
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [load, interval, active, version, retryAt, state.error]);
+  }, [load, interval, active, focused, version, retryAt, state.error]);
 
   return {
     ...state, coolingDown: !!retryAt,
